@@ -25,6 +25,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { ApiEnvelopeResponse, ApiErrorResponses, CurrentUser, Roles } from '@common/decorators';
+import { attachmentDisposition } from '@common/utils/content-disposition.util';
 import { Role } from '@shared/constants';
 import type { AuthUser } from '@shared/interfaces';
 import { DocumentsService, UploadedFileInput } from './documents.service';
@@ -52,9 +53,6 @@ interface MulterFile {
 
 const toInput = (f: MulterFile | undefined): UploadedFileInput | undefined =>
   f && { buffer: f.buffer, originalName: f.originalname, declaredMimeType: f.mimetype };
-
-/** Old clients read only `filename`, which must be plain ASCII in a header. */
-const asciiFallback = (name: string) => name.replace(/[^ -~]/g, '_');
 
 @ApiTags('documents')
 @ApiBearerAuth()
@@ -116,19 +114,23 @@ export class DocumentsController {
     return new StreamableFile(file.stream, {
       type: file.mimeType,
       length: file.sizeBytes,
-      // attachment: never render uploaded content inline in our origin
-      disposition: `attachment; filename="${asciiFallback(file.fileName)}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+      disposition: attachmentDisposition(file.fileName),
     });
   }
 
   @Roles(Role.STUDENT)
   @Put(':id/file')
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Replace the file of one of my documents (same type rules as upload)' })
+  @ApiOperation({
+    summary: 'Replace the file of one of my documents (same type rules as upload)',
+    description:
+      'For CV documents this creates a NEW document (new id, counts toward the 20) and keeps the old CV unchanged, ' +
+      'because applications stay linked to the exact CV they were sent with. Other types keep their id.',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: ReplaceDocumentFileBodyDto })
   @ApiEnvelopeResponse(DocumentResponseDto)
-  @ApiErrorResponses(...FILE_ERRORS, 'NOT_FOUND', ...AUTH_ERRORS)
+  @ApiErrorResponses(...FILE_ERRORS, 'BUSINESS_RULE_VIOLATION', 'NOT_FOUND', ...AUTH_ERRORS)
   replace(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -140,9 +142,13 @@ export class DocumentsController {
   @Roles(Role.STUDENT)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete one of my documents (record and file)' })
+  @ApiOperation({
+    summary: 'Delete one of my documents (record and file)',
+    description:
+      'A CV attached to an active application (not WITHDRAWN or REJECTED) cannot be deleted: 409 DOCUMENT_IN_USE.',
+  })
   @ApiNoContentResponse({ description: 'Deleted' })
-  @ApiErrorResponses('NOT_FOUND', 'VALIDATION_FAILED', ...AUTH_ERRORS)
+  @ApiErrorResponses('DOCUMENT_IN_USE', 'NOT_FOUND', 'VALIDATION_FAILED', ...AUTH_ERRORS)
   remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.documents.delete(user, id);
   }

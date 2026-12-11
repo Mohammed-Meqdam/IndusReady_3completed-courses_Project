@@ -63,6 +63,8 @@ class FakeStorage implements StorageService {
 
 function setup() {
   const storage = new FakeStorage();
+  // CVs listed here count as attached to an active application.
+  const inUse = new Set<string>();
   // Only the owner and COMPANY may view in these tests; the real rules are tested in students.
   const access = {
     canViewDocuments: (viewer: AuthUser, owner: string) =>
@@ -73,8 +75,9 @@ function setup() {
     storage,
     access,
     new FileInspector(),
+    { isCvInActiveUse: (id: string) => Promise.resolve(inUse.has(id)) },
   );
-  return { service, storage };
+  return { service, storage, inUse };
 }
 
 const code = (p: Promise<unknown>) =>
@@ -188,6 +191,26 @@ describe('DocumentsService', () => {
     const chunks: Buffer[] = [];
     for await (const chunk of dl.stream) chunks.push(chunk as Buffer);
     expect(Buffer.concat(chunks).equals(PDF)).toBe(true);
+  });
+
+  it('never overwrites a CV: replacing one creates a new document and keeps the old', async () => {
+    const { service, storage } = setup();
+    const original = await service.upload(STUDENT, DocumentType.CV, pdf('old-cv.pdf'));
+    const replaced = await service.replaceFile(STUDENT, original.id, pdf('new-cv.pdf'));
+    expect(replaced.id).not.toBe(original.id);
+    expect(replaced).toMatchObject({ type: 'CV', originalName: 'new-cv.pdf' });
+    const mine = await service.listMine(STUDENT);
+    expect(mine.map((d) => d.originalName).sort()).toEqual(['new-cv.pdf', 'old-cv.pdf']);
+    expect(storage.files.size).toBe(2);
+  });
+
+  it('refuses to delete a CV attached to an active application (DOCUMENT_IN_USE)', async () => {
+    const { service, inUse } = setup();
+    const cv = await service.upload(STUDENT, DocumentType.CV, pdf());
+    inUse.add(cv.id);
+    expect(await code(service.delete(STUDENT, cv.id))).toBe('DOCUMENT_IN_USE');
+    inUse.delete(cv.id); // e.g. the application was withdrawn
+    expect(await code(service.delete(STUDENT, cv.id))).toBe('resolved');
   });
 
   it('deletes the record and the file', async () => {

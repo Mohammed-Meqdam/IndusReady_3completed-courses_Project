@@ -239,7 +239,10 @@ describe('Profiles, companies, documents, categories (e2e)', () => {
         .get('/api/v1/documents/me')
         .set(await as(AMINA))
         .expect(200);
-      expect(list.body.data).toHaveLength(1);
+      // Amina also has her seeded CV (sent with her application)
+      expect((list.body.data as { id: string }[]).map((d) => d.id)).toEqual(
+        expect.arrayContaining([up.body.data.id, SeedIds.documentAminaCv]),
+      );
 
       await http()
         .delete(`/api/v1/documents/${up.body.data.id}`)
@@ -249,7 +252,9 @@ describe('Profiles, companies, documents, categories (e2e)', () => {
         .get('/api/v1/documents/me')
         .set(await as(AMINA))
         .expect(200);
-      expect(after.body.data).toHaveLength(0);
+      expect((after.body.data as { id: string }[]).map((d) => d.id)).toEqual([
+        SeedIds.documentAminaCv,
+      ]);
     });
 
     it('checks the real file type and the size limit', async () => {

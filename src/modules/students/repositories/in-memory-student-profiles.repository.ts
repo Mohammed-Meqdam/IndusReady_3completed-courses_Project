@@ -26,6 +26,11 @@ export class InMemoryStudentProfilesRepository implements StudentProfilesReposit
     return Promise.resolve(this.profiles.findOne((p) => p.userId === userId));
   }
 
+  findByUserIds(userIds: string[]): Promise<StudentProfile[]> {
+    const wanted = new Set(userIds);
+    return Promise.resolve(this.profiles.findMany((p) => wanted.has(p.userId)));
+  }
+
   async create(input: CreateInput<StudentProfile>): Promise<StudentProfile> {
     if (await this.findByUserId(input.userId)) {
       throw new AppError('CONFLICT', 'This user already has a student profile');

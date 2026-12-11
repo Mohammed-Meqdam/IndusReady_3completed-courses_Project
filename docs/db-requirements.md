@@ -34,7 +34,7 @@ One per student user (**unique `user_id`**). `first_name`, `last_name` (≤100),
 
 ### Document
 
-`student_user_id`, `type` (`CV` | `CERTIFICATE` | `SUPPORTING` | `PROFILE_PHOTO`), `original_name` (≤255, display only), `mime_type` (≤100), `size_bytes` (integer), **`storage_key` (up to 500 chars)**, `created_at`, `updated_at`. Index on `student_user_id`. No visibility column: access follows the student's `profile_visibility` and applications. Deleting a document must not cascade into applications that used it as their CV (Phase 6 will reference it; we'll agree on `SET NULL` or soft delete then).
+`student_user_id`, `type` (`CV` | `CERTIFICATE` | `SUPPORTING` | `PROFILE_PHOTO`), `original_name` (≤255, display only), `mime_type` (≤100), `size_bytes` (integer), **`storage_key` (up to 500 chars)**, `created_at`, `updated_at`. Index on `student_user_id`. No visibility column: access follows the student's `profile_visibility` and applications. **CV rule (Phase 6):** a `CV` document is never overwritten (replacing one creates a new row), and it cannot be deleted while an application that is not `WITHDRAWN` or `REJECTED` references it (the backend answers `409 DOCUMENT_IN_USE`).
 
 ### Achievement
 
@@ -61,7 +61,11 @@ Skills: a join table **OpportunitySkill** (`opportunity_id`, `skill_id` → Cate
 
 ### Application
 
-Student, opportunity, status, cover letter, CV document used, status history. **Unique (student, opportunity)** (business rule BR-04). _(to detail)_
+`opportunity_id`, `company_id` (copied from the listing: company-side lists and access checks need no join), `student_user_id`, `status`, `cover_letter` (≤5000, nullable), `cv_document_id` (**required**, FR-25; references Document). The application is locked to this exact CV: the file is never overwritten, and the backend refuses to delete it while the application is active (`SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `SELECTED`). Once the application is `WITHDRAWN` or `REJECTED` the student may delete the CV and the application keeps the id for its history, so the reference must survive that delete: either a soft-deleted Document (`deleted_at`) or no foreign-key constraint (to agree), `created_at` (= submitted at), `updated_at`. **Unique (`student_user_id`, `opportunity_id`)** (BR-04, withdrawn included). Indexes on (`company_id`, `status`), `opportunity_id`, (`student_user_id`, `created_at`).
+
+### ApplicationStatusChange (new, Phase 6)
+
+The status history (answers open question 3: a separate table). `application_id`, `from_status` (nullable: the submission), `to_status`, `changed_by_user_id`, `note` (≤500, nullable), `created_at`. Index on (`application_id`, `created_at`). Append-only.
 
 ### SavedOpportunity
 
@@ -69,7 +73,7 @@ Student, opportunity, status, cover letter, CV document used, status history. **
 
 ### Notification
 
-Recipient user, type, title, body, link, read at. Index on (recipient, read). _(to detail)_
+`recipient_user_id`, `type` (see shared-values), `title` (≤150), `body` (≤1000), `entity_type` (`APPLICATION` | `OPPORTUNITY` | `COMPANY`, nullable), `entity_id` (nullable; not a foreign key, the target may be deleted), `read_at` (nullable), `created_at`. Index on (`recipient_user_id`, `read_at`, `created_at`).
 
 ### Report
 
@@ -95,6 +99,6 @@ So the platform can serve **several universities**: name, country, email domain(
 
 1. Do you agree on PostgreSQL, or will the team use MySQL?
 2. Include `Institution` now (recommended) or later?
-3. Application status history: a separate table (recommended for auditing) or only the current status?
+3. ~~Application status history~~: the backend now uses a separate `ApplicationStatusChange` table (Phase 6). Please confirm.
 4. Soft delete (`deleted_at`) for users/opportunities, or hard delete?
 5. Will you deliver SQL scripts, a Prisma schema, or a live database we can introspect?

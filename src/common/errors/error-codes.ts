@@ -76,6 +76,10 @@ export const ERROR_CATALOG = {
     status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
     message: 'This file type is not allowed',
   },
+  DOCUMENT_IN_USE: {
+    status: HttpStatus.CONFLICT,
+    message: 'This document is attached to an active application and cannot be deleted',
+  },
 } as const satisfies Record<string, { status: HttpStatus; message: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

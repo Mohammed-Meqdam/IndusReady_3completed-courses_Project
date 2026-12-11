@@ -52,7 +52,7 @@ async function setup(checker?: ApplicationAccessChecker) {
   const company = await companies.registerCompany({ ownerUserId: RECRUITER.id, name: 'Acme' });
   const approveCompany = () =>
     companiesRepo.update(company.id, { verificationStatus: CompanyVerificationStatus.APPROVED });
-  return { service, categories, approveCompany, companyId: company.id };
+  return { service, access, categories, approveCompany, companyId: company.id };
 }
 
 describe('StudentsService', () => {
@@ -178,6 +178,15 @@ describe('StudentsService', () => {
       });
       applied = true;
       await expect(service.viewProfile(RECRUITER, STUDENT.id)).resolves.toBeDefined();
+    });
+
+    it('an application shares the profile but not every document (only its CV, via applications)', async () => {
+      const { access, approveCompany } = await setup({
+        hasAppliedToCompany: () => Promise.resolve(true),
+      });
+      await approveCompany();
+      await expect(access.canViewProfile(RECRUITER, STUDENT.id)).resolves.toBe(true);
+      await expect(access.canViewDocuments(RECRUITER, STUDENT.id)).resolves.toBe(false);
     });
   });
 });

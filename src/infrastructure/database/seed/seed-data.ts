@@ -3,6 +3,9 @@ import type { Category } from '@modules/categories/entities/category.entity';
 import type { Company } from '@modules/companies/entities/company.entity';
 import type { Opportunity } from '@modules/opportunities/entities/opportunity.entity';
 import type { SavedOpportunity } from '@modules/opportunities/entities/saved-opportunity.entity';
+import type { ApplicationStatusChange } from '@modules/applications/entities/application-status-change.entity';
+import type { Application } from '@modules/applications/entities/application.entity';
+import type { Notification } from '@modules/notifications/entities/notification.entity';
 import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
 import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
@@ -12,6 +15,9 @@ import {
   CategoryType,
   CompanyMemberRole,
   CompanyVerificationStatus,
+  ApplicationStatus,
+  NotificationEntityType,
+  NotificationType,
   OpportunityStatus,
   OpportunityType,
   ProfileVisibility,
@@ -43,6 +49,8 @@ export const SeedIds = {
   oppExpired: '00000000-0000-4000-8000-000000000044',
   oppClosed: '00000000-0000-4000-8000-000000000045',
   oppPendingCompanyDraft: '00000000-0000-4000-8000-000000000046',
+  applicationAmina: '00000000-0000-4000-8000-000000000051',
+  documentAminaCv: '00000000-0000-4000-8000-000000000061',
 } as const;
 
 /** Fixed category IDs referenced by other seed rows. */
@@ -392,4 +400,56 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
 /** Amina has bookmarked the backend internship. */
 export const SEED_SAVED_OPPORTUNITIES: CreateInput<SavedOpportunity>[] = [
   { studentUserId: SeedIds.studentUser1, opportunityId: SeedIds.oppPublished1 },
+];
+
+/** Amina's CV (a tiny synthetic PDF), sent with her application. Written to storage at seed time. */
+export const SEED_CV = {
+  id: SeedIds.documentAminaCv,
+  studentUserId: SeedIds.studentUser1,
+  originalName: 'amina-cv.pdf',
+  mimeType: 'application/pdf',
+  content: Buffer.from('%PDF-1.4\n% Synthetic demo CV for Amina (not a real person)\n%%EOF\n'),
+} as const;
+
+/** Amina applied to the backend internship; Brightpath has started reviewing it. */
+export const SEED_APPLICATIONS: CreateInput<Application>[] = [
+  {
+    id: SeedIds.applicationAmina,
+    opportunityId: SeedIds.oppPublished1,
+    companyId: SeedIds.companyApproved,
+    studentUserId: SeedIds.studentUser1,
+    status: ApplicationStatus.UNDER_REVIEW,
+    coverLetter:
+      'I build APIs with NestJS in my university projects and would love to learn from your team.',
+    cvDocumentId: SeedIds.documentAminaCv,
+  },
+];
+
+export const SEED_APPLICATION_STATUS_CHANGES: CreateInput<ApplicationStatusChange>[] = [
+  {
+    applicationId: SeedIds.applicationAmina,
+    fromStatus: null,
+    toStatus: ApplicationStatus.SUBMITTED,
+    changedByUserId: SeedIds.studentUser1,
+    note: null,
+  },
+  {
+    applicationId: SeedIds.applicationAmina,
+    fromStatus: ApplicationStatus.SUBMITTED,
+    toStatus: ApplicationStatus.UNDER_REVIEW,
+    changedByUserId: SeedIds.companyUserApproved,
+    note: null,
+  },
+];
+
+export const SEED_NOTIFICATIONS: CreateInput<Notification>[] = [
+  {
+    recipientUserId: SeedIds.studentUser1,
+    type: NotificationType.APPLICATION_STATUS_CHANGED,
+    title: 'Application update',
+    body: 'Your application for "Backend Developer Intern (Node.js)" is being reviewed.',
+    entityType: NotificationEntityType.APPLICATION,
+    entityId: SeedIds.applicationAmina,
+    readAt: null,
+  },
 ];

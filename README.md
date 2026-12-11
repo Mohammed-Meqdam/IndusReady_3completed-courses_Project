@@ -46,7 +46,7 @@ With `DATA_SOURCE=memory` (the default), the API loads **synthetic** demo data a
 | `hr@brightpath.test`            | COMPANY | Brightpath Software: **approved**        |
 | `hr@orbit-robotics.test`        | COMPANY | Orbit Robotics: **pending** verification |
 
-There are also six sample listings: two published, one draft, one past its deadline, one closed, and a draft from the pending company (it can't be published, BR-02). Amina has one saved listing. Data resets on restart.
+There are also six sample listings: two published, one draft, one past its deadline, one closed, and a draft from the pending company (it can't be published, BR-02). Amina has one saved listing and an application under review (with a notification about it). Data resets on restart.
 
 ## URLs (local)
 

@@ -13,6 +13,7 @@ export const Tables = {
   COMPANY_MEMBERS: 'company_members',
   OPPORTUNITIES: 'opportunities',
   APPLICATIONS: 'applications',
+  APPLICATION_STATUS_CHANGES: 'application_status_changes',
   SAVED_OPPORTUNITIES: 'saved_opportunities',
   DOCUMENTS: 'documents',
   ACHIEVEMENTS: 'achievements',
