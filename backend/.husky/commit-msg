@@ -1,0 +1,4 @@
+# Git runs hooks from the repository root. Pass commitlint an absolute path to the
+# message file, since the tooling runs inside backend/.
+msg_file="$(pwd)/$1"
+cd backend && npx --no -- commitlint --edit "$msg_file"

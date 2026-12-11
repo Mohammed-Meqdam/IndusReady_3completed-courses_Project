@@ -1,0 +1,24 @@
+# Repository-wide safety rules. Each part (backend/, frontend/, database/) adds its own .gitignore.
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment files: never commit real secrets (only templates)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
