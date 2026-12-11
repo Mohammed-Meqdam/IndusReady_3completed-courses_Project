@@ -1,3 +1,5 @@
+Paths in this file are from before the repo restructure; CLAUDE.md is the current reference.
+
 # IndusReady Backend: Master Prompt for Claude Code
 
 > **How to use:** Save this file in the project root as `BACKEND_MASTER_PROMPT.md`. Open Claude Code in VS Code and type:
