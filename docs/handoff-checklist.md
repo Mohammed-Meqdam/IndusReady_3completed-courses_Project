@@ -74,4 +74,20 @@
 - [ ] Scrum coordinator: still open from Phase 2: must admins pre-approve listings? **Default: no**, approved companies publish directly.
 - [ ] Database: full-text search choice (e.g. PostgreSQL `tsvector` on title + description) for the `OpportunitySearch` implementation in Phase 8.
 
+## Applications, notifications, recommendations (Phase 6)
+
+**Backend gives**
+
+- [x] Application, notification and recommendation endpoints in `docs/api-conventions.md` (notifications are polled; no push yet): for frontend
+- [x] Application rules, notification types and the recommendation formula in `docs/shared-values.md`: for frontend
+- [x] Application, ApplicationStatusChange and Notification fields in `docs/db-requirements.md`: for database
+
+**Backend needs**
+
+- [x] No re-applying after withdrawing: **decided** (BR-04 read strictly).
+- [x] A CV is required when applying: **decided** (FR-25). Applying shares the profile and that CV only.
+- [x] The application keeps the exact CV it was submitted with: **decided**. CVs are never overwritten (replacing creates a new document) and can't be deleted while an application is active (`409 DOCUMENT_IN_USE`).
+- [ ] Database: confirm the separate `ApplicationStatusChange` table.
+- [ ] Database: `cv_document_id` must survive deleting the CV after the application is withdrawn or rejected: soft-deleted Document (`deleted_at`) or no foreign key? See `db-requirements.md`.
+
 _Later sprints are added as phases start._

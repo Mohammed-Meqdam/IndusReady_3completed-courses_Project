@@ -46,33 +46,34 @@
 
 The catalogue lives in `src/common/errors/error-codes.ts`. Codes are never renamed or reused: new situations get new codes. Each endpoint in Swagger lists the codes it can return.
 
-| Code                        | HTTP | Default message                                 |
-| --------------------------- | ---- | ----------------------------------------------- |
-| `VALIDATION_FAILED`         | 400  | Request validation failed                       |
-| `BAD_REQUEST`               | 400  | Bad request                                     |
-| `MALFORMED_JSON`            | 400  | Request body is not valid JSON                  |
-| `UNAUTHENTICATED`           | 401  | Authentication required                         |
-| `INVALID_CREDENTIALS`       | 401  | Email or password is wrong                      |
-| `TOKEN_INVALID`             | 401  | Token is invalid or expired                     |
-| `FORBIDDEN`                 | 403  | You are not allowed to do this                  |
-| `ACCOUNT_SUSPENDED`         | 403  | This account is suspended                       |
-| `ROLE_NOT_ALLOWED`          | 403  | Your role cannot use this function              |
-| `NOT_RESOURCE_OWNER`        | 403  | You can only manage your own resources          |
-| `COMPANY_NOT_APPROVED`      | 403  | Your company must be approved before publishing |
-| `NOT_FOUND`                 | 404  | Resource not found                              |
-| `ROUTE_NOT_FOUND`           | 404  | Route not found                                 |
-| `CONFLICT`                  | 409  | Conflict with the current state                 |
-| `EMAIL_ALREADY_REGISTERED`  | 409  | An account with this email already exists       |
-| `APPLICATION_DUPLICATE`     | 409  | You have already applied to this opportunity    |
-| `PAYLOAD_TOO_LARGE`         | 413  | Request is too large                            |
-| `FILE_TOO_LARGE`            | 413  | File is too large                               |
-| `FILE_TYPE_NOT_ALLOWED`     | 415  | This file type is not allowed                   |
-| `BUSINESS_RULE_VIOLATION`   | 422  | The request breaks a business rule              |
-| `INVALID_STATUS_TRANSITION` | 422  | This status change is not allowed               |
-| `OPPORTUNITY_NOT_OPEN`      | 422  | This opportunity is not accepting applications  |
-| `RATE_LIMITED`              | 429  | Too many requests                               |
-| `INTERNAL_ERROR`            | 500  | Something went wrong on our side                |
-| `SERVICE_UNAVAILABLE`       | 503  | Service temporarily unavailable                 |
+| Code                        | HTTP | Default message                                                    |
+| --------------------------- | ---- | ------------------------------------------------------------------ |
+| `VALIDATION_FAILED`         | 400  | Request validation failed                                          |
+| `BAD_REQUEST`               | 400  | Bad request                                                        |
+| `MALFORMED_JSON`            | 400  | Request body is not valid JSON                                     |
+| `UNAUTHENTICATED`           | 401  | Authentication required                                            |
+| `INVALID_CREDENTIALS`       | 401  | Email or password is wrong                                         |
+| `TOKEN_INVALID`             | 401  | Token is invalid or expired                                        |
+| `FORBIDDEN`                 | 403  | You are not allowed to do this                                     |
+| `ACCOUNT_SUSPENDED`         | 403  | This account is suspended                                          |
+| `ROLE_NOT_ALLOWED`          | 403  | Your role cannot use this function                                 |
+| `NOT_RESOURCE_OWNER`        | 403  | You can only manage your own resources                             |
+| `COMPANY_NOT_APPROVED`      | 403  | Your company must be approved before publishing                    |
+| `NOT_FOUND`                 | 404  | Resource not found                                                 |
+| `ROUTE_NOT_FOUND`           | 404  | Route not found                                                    |
+| `CONFLICT`                  | 409  | Conflict with the current state                                    |
+| `EMAIL_ALREADY_REGISTERED`  | 409  | An account with this email already exists                          |
+| `APPLICATION_DUPLICATE`     | 409  | You have already applied to this opportunity                       |
+| `PAYLOAD_TOO_LARGE`         | 413  | Request is too large                                               |
+| `FILE_TOO_LARGE`            | 413  | File is too large                                                  |
+| `FILE_TYPE_NOT_ALLOWED`     | 415  | This file type is not allowed                                      |
+| `DOCUMENT_IN_USE`           | 409  | This CV is attached to an active application and cannot be deleted |
+| `BUSINESS_RULE_VIOLATION`   | 422  | The request breaks a business rule                                 |
+| `INVALID_STATUS_TRANSITION` | 422  | This status change is not allowed                                  |
+| `OPPORTUNITY_NOT_OPEN`      | 422  | This opportunity is not accepting applications                     |
+| `RATE_LIMITED`              | 429  | Too many requests                                                  |
+| `INTERNAL_ERROR`            | 500  | Something went wrong on our side                                   |
+| `SERVICE_UNAVAILABLE`       | 503  | Service temporarily unavailable                                    |
 
 The auth, company, opportunity, application and file codes are reserved now and start appearing in the phase that builds that feature.
 
@@ -150,27 +151,27 @@ When you ask for something that exists but you may not see (another student's do
 
 Full request/response schemas are in Swagger; this is the map.
 
-| Endpoint                                                                           | Who                                 | Notes                                                                                                                         |
-| ---------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `GET /categories?type=&search=`                                                    | everyone                            | Active categories, paginated. `type`: `INDUSTRY`, `FOCUS_DOMAIN`, `SKILL`                                                     |
-| `GET /categories/:id`                                                              | everyone                            |                                                                                                                               |
-| `POST /categories`, `PATCH /categories/:id`                                        | admin                               | No delete: set `isActive: false` instead (existing data keeps its reference)                                                  |
-| `GET /students/me/profile`, `PATCH /students/me/profile`                           | student                             | PATCH: omit a field to keep it, `null` to clear it. `profileVisibility`: `PRIVATE` (default) or `VERIFIED_COMPANIES`          |
-| `PUT /students/me/skills`                                                          | student                             | `{ skillIds: [...] }` replaces the whole list (SKILL category ids)                                                            |
-| `GET/POST /students/me/achievements`, `PATCH/DELETE /students/me/achievements/:id` | student                             | Max 50; `achievedOn` is `YYYY-MM-DD`, not in the future                                                                       |
-| `GET /students/:userId/profile`                                                    | company, admin                      | Company: only if APPROVED and the student shares the profile (visibility or an application to that company); otherwise 404    |
-| `GET /companies/me`                                                                | company                             | My company, its verification status and `myRole` (`OWNER`/`RECRUITER`)                                                        |
-| `PATCH /companies/me`                                                              | company owner                       | The name is locked once `APPROVED` (`422 BUSINESS_RULE_VIOLATION`)                                                            |
-| `POST /companies/me/verification-request`                                          | company owner                       | Only after a rejection (`REJECTED` → `PENDING`); new companies are already `PENDING`                                          |
-| `GET /companies/:id`                                                               | everyone                            | `APPROVED` companies only                                                                                                     |
-| `GET /admin/companies?verificationStatus=&search=&sort=`                           | admin                               | Verification queue: `?verificationStatus=PENDING` (oldest first by default). `sort`: `name` or `createdAt`                    |
-| `GET /admin/companies/:id`                                                         | admin                               | Includes members                                                                                                              |
-| `POST /admin/companies/:id/verification`                                           | admin                               | `{ decision: "APPROVED" \| "REJECTED", reason? }`; `reason` (5–500 chars) is required when rejecting and shown to the company |
-| `POST /documents`                                                                  | student                             | Upload, see below                                                                                                             |
-| `GET /documents/me`                                                                | student                             | My documents, newest first                                                                                                    |
-| `GET /documents/:id/download`                                                      | owner, approved company with access | The raw file (not JSON), `Content-Disposition: attachment`                                                                    |
-| `PUT /documents/:id/file`                                                          | owner                               | Replace the file; id and type stay the same                                                                                   |
-| `DELETE /documents/:id`                                                            | owner                               | 204                                                                                                                           |
+| Endpoint                                                                           | Who                                 | Notes                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /categories?type=&search=`                                                    | everyone                            | Active categories, paginated. `type`: `INDUSTRY`, `FOCUS_DOMAIN`, `SKILL`                                                                                                                                        |
+| `GET /categories/:id`                                                              | everyone                            |                                                                                                                                                                                                                  |
+| `POST /categories`, `PATCH /categories/:id`                                        | admin                               | No delete: set `isActive: false` instead (existing data keeps its reference)                                                                                                                                     |
+| `GET /students/me/profile`, `PATCH /students/me/profile`                           | student                             | PATCH: omit a field to keep it, `null` to clear it. `profileVisibility`: `PRIVATE` (default) or `VERIFIED_COMPANIES`                                                                                             |
+| `PUT /students/me/skills`                                                          | student                             | `{ skillIds: [...] }` replaces the whole list (SKILL category ids)                                                                                                                                               |
+| `GET/POST /students/me/achievements`, `PATCH/DELETE /students/me/achievements/:id` | student                             | Max 50; `achievedOn` is `YYYY-MM-DD`, not in the future                                                                                                                                                          |
+| `GET /students/:userId/profile`                                                    | company, admin                      | Company: only if APPROVED and the student shares the profile (visibility or an application to that company); otherwise 404                                                                                       |
+| `GET /companies/me`                                                                | company                             | My company, its verification status and `myRole` (`OWNER`/`RECRUITER`)                                                                                                                                           |
+| `PATCH /companies/me`                                                              | company owner                       | The name is locked once `APPROVED` (`422 BUSINESS_RULE_VIOLATION`)                                                                                                                                               |
+| `POST /companies/me/verification-request`                                          | company owner                       | Only after a rejection (`REJECTED` → `PENDING`); new companies are already `PENDING`                                                                                                                             |
+| `GET /companies/:id`                                                               | everyone                            | `APPROVED` companies only                                                                                                                                                                                        |
+| `GET /admin/companies?verificationStatus=&search=&sort=`                           | admin                               | Verification queue: `?verificationStatus=PENDING` (oldest first by default). `sort`: `name` or `createdAt`                                                                                                       |
+| `GET /admin/companies/:id`                                                         | admin                               | Includes members                                                                                                                                                                                                 |
+| `POST /admin/companies/:id/verification`                                           | admin                               | `{ decision: "APPROVED" \| "REJECTED", reason? }`; `reason` (5–500 chars) is required when rejecting and shown to the company                                                                                    |
+| `POST /documents`                                                                  | student                             | Upload, see below                                                                                                                                                                                                |
+| `GET /documents/me`                                                                | student                             | My documents, newest first                                                                                                                                                                                       |
+| `GET /documents/:id/download`                                                      | owner, approved company with access | The raw file (not JSON), `Content-Disposition: attachment`                                                                                                                                                       |
+| `PUT /documents/:id/file`                                                          | owner                               | Replace the file; id and type stay the same. **Exception: CVs are never overwritten**: replacing a CV creates a new CV document (new `id` in the response, counts toward the 20) and the old one stays as it was |
+| `DELETE /documents/:id`                                                            | owner                               | 204. A CV attached to an active application (not `WITHDRAWN`/`REJECTED`) can't be deleted: `409 DOCUMENT_IN_USE`                                                                                                 |
 
 ## Opportunities (Phase 5)
 
@@ -190,6 +191,27 @@ Full request/response schemas are in Swagger; this is the map.
 | `DELETE /students/me/saved-opportunities/:opportunityId` | student  | 204; removing something not saved is fine                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Listing fields:** `deadline` is an ISO date-time and must be in the future. `location` is required unless `isRemote: true`. `focusDomainId` is a `FOCUS_DOMAIN` category and `skillIds` are `SKILL` categories (max 15). Responses carry `company { id, name }`, `focusDomain` and `skills` as `{ id, name, slug }`, and **`isOpen`**: `true` when the listing is published and its deadline is still ahead (only then will "Apply" work, BR-03). Both company owners and recruiters manage listings.
+
+## Applications, notifications, recommendations (Phase 6)
+
+| Endpoint                                                      | Who      | Notes                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /students/me/applications`                              | student  | `{ opportunityId, cvDocumentId, coverLetter? }`. **A CV is required** (FR-25; `400 VALIDATION_FAILED` on `cvDocumentId` if missing or not one of your `CV` documents). Only listings with `isOpen: true` (`422 OPPORTUNITY_NOT_OPEN`); once per listing, also after withdrawing (`409 APPLICATION_DUPLICATE`). The application is locked to that exact CV |
+| `GET /students/me/applications?status=&sort=`                 | student  | `sort`: `createdAt` (default, newest first) or `updatedAt`. Each item has the listing summary and `canWithdraw`                                                                                                                                                                                                                                           |
+| `GET /students/me/applications/:id`                           | student  | Plus `history` (oldest first, with company notes)                                                                                                                                                                                                                                                                                                         |
+| `POST /students/me/applications/:id/withdraw`                 | student  | Final                                                                                                                                                                                                                                                                                                                                                     |
+| `GET /companies/me/applications?opportunityId=&status=&sort=` | company  | Applicants to my listings: name, headline, cover letter, `allowedNextStatuses`                                                                                                                                                                                                                                                                            |
+| `GET /companies/me/applications/:id`                          | company  | Plus `history`                                                                                                                                                                                                                                                                                                                                            |
+| `POST /companies/me/applications/:id/status`                  | company  | `{ status, note? }`, `status` one of `UNDER_REVIEW`, `SHORTLISTED`, `REJECTED`, `SELECTED`; follow `allowedNextStatuses` (`422 INVALID_STATUS_TRANSITION` otherwise). The note is shown to the student                                                                                                                                                    |
+| `GET /companies/me/applications/:id/cv`                       | company  | The exact CV the student applied with, as a file, while the application is active                                                                                                                                                                                                                                                                         |
+| `GET /students/:userId/profile`                               | company  | Also works for applicants with a `PRIVATE` profile, while their application is active                                                                                                                                                                                                                                                                     |
+| `GET /notifications?unreadOnly=`                              | everyone | Mine, newest first                                                                                                                                                                                                                                                                                                                                        |
+| `GET /notifications/unread-count`                             | everyone | `{ unread }` for the bell badge                                                                                                                                                                                                                                                                                                                           |
+| `POST /notifications/:id/read`                                | everyone | 204, idempotent                                                                                                                                                                                                                                                                                                                                           |
+| `POST /notifications/read-all`                                | everyone | `{ updated }`                                                                                                                                                                                                                                                                                                                                             |
+| `GET /students/me/recommendations?limit=`                     | student  | Up to 50 (default 10), best first: `{ opportunity, score, reasons: [{ code, message }] }`. Empty until the student sets a focus domain or skills                                                                                                                                                                                                          |
+
+There is no live push yet: poll `/notifications/unread-count` (e.g. every 30–60 s, and when the tab regains focus).
 
 ## File uploads
 

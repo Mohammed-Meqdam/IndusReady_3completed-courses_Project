@@ -5,9 +5,9 @@ Full roadmap and rules: `BACKEND_MASTER_PROMPT.md` (Phases 0–8). NestJS-specif
 
 ## Current state
 
-- Phases 1–5 done (setup, foundation, auth, profiles/companies/documents/categories, opportunities).
-  **Next: Phase 6 (applications, notifications, recommendations).** BR-03 check: `isOpenForApplications`
-  (`modules/opportunities/opportunity.rules.ts`); `OpportunitiesService.findById` is exported for it.
+- Phases 1–6 done (setup, foundation, auth, profiles/companies/documents/categories, opportunities,
+  applications/notifications/recommendations). **Next: Phase 7 (admin, reports, audit).**
+  The audit log should be an event listener like `notifications/listeners`; reuse its "catch and log" pattern.
 - **Database not connected yet.** Build every module against a repository _interface_ with an
   in-memory implementation. Do not install Prisma or a DB driver until Phase 8. The DB schema is
   owned by the database teammate; never invent the final schema.

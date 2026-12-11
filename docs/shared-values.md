@@ -82,6 +82,26 @@ Allowed transitions:
 
 A company cannot skip steps (e.g. `SUBMITTED` → `SELECTED`) and `REJECTED` is final.
 
+- **Active** applications (`SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `SELECTED`) share the student's profile and attached CV with the company.
+- **BR-04:** one application per student and listing, **also after withdrawing** (no re-applying).
+- **CV required** (FR-25), and the application is **locked to that exact CV**: CVs are never overwritten (replacing one creates a new document), and a CV attached to an active application can't be deleted (`409 DOCUMENT_IN_USE`).
+- Every change (and the submission) is kept in the status history, with an optional company note (max 500 chars) that the student sees.
+
+## Notification type
+
+| Value                                   | Sent to         | When                                       |
+| --------------------------------------- | --------------- | ------------------------------------------ |
+| `APPLICATION_SUBMITTED`                 | company members | A student applied to one of their listings |
+| `APPLICATION_WITHDRAWN`                 | company members | A student withdrew                         |
+| `APPLICATION_STATUS_CHANGED`            | the student     | The company moved their application        |
+| `COMPANY_VERIFIED` / `COMPANY_REJECTED` | company members | An admin decided on verification           |
+
+`entityType` (`APPLICATION`, `OPPORTUNITY`, `COMPANY`) + `entityId` tell the frontend what to open.
+
+## Recommendations
+
+Rule-based and explainable: **+3** when a listing's focus domain matches the student's, **+2** per skill the student has that the listing asks for. Only open listings the student hasn't applied to; nothing is suggested until the student sets a focus domain or skills.
+
 ## Company verification status (transitions)
 
 | From       | To                     | By      |
@@ -105,12 +125,12 @@ Allowed file types (source of truth: `src/shared/constants/documents.ts`). At mo
 
 ## Profile visibility (BR-07)
 
-| Value                | Who besides the student sees the profile and documents          |
-| -------------------- | --------------------------------------------------------------- |
-| `PRIVATE` (default)  | Only `APPROVED` companies the student applied to (from Phase 6) |
-| `VERIFIED_COMPANIES` | Every `APPROVED` company                                        |
+| Value                | Who besides the student sees the profile and documents                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `PRIVATE` (default)  | `APPROVED` companies the student has an **active** application with: the profile, plus only the CV attached to that application |
+| `VERIFIED_COMPANIES` | Every `APPROVED` company: profile and all documents                                                                             |
 
-Admins can read profiles (moderation) but **not** documents.
+Admins can read profiles (moderation) but **not** documents. A withdrawn or rejected application no longer shares anything.
 
 ## Category type
 
