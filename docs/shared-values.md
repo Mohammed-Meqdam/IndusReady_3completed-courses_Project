@@ -2,7 +2,7 @@
 
 > Audience: frontend and database teammates. These exact strings (UPPER_SNAKE_CASE) are used in
 > the API, in the database and in the UI. The backend's single source of truth is
-> `src/shared/constants`. **If you need a new value, ask the backend developer first**
+> `backend/src/shared/constants`. **If you need a new value, ask the backend developer first**
 > so all three layers stay in sync.
 
 ## Roles
@@ -44,7 +44,7 @@ Only admins change it: `ACTIVE` ↔ `SUSPENDED` (BR-08). Admin accounts can't be
 
 `DRAFT`, `PENDING`, `PUBLISHED`, `CLOSED`, `REJECTED`
 
-Allowed transitions (source of truth: `src/shared/constants/transitions.ts`):
+Allowed transitions (source of truth: `backend/src/shared/constants/transitions.ts`):
 
 | From        | To          | By             | Note                                                     |
 | ----------- | ----------- | -------------- | -------------------------------------------------------- |
@@ -63,7 +63,7 @@ Listing rules (Phase 5):
 - **Editable** while `DRAFT`, `REJECTED` or `PUBLISHED`; not while `PENDING` or once `CLOSED`.
 - **Deletable** only as `DRAFT`; anything ever published is closed instead (it may have applications).
 - **Open for applications** (`isOpen`) = `PUBLISHED` and the deadline is in the future (BR-03).
-- **Limits** (`src/shared/constants/opportunities.ts`): title 5–150, description 20–5000, max 15 skills, max 200 saved listings per student.
+- **Limits** (`backend/src/shared/constants/opportunities.ts`): title 5–150, description 20–5000, max 15 skills, max 200 saved listings per student.
 
 **Decision (default, Phase 2):** approved companies publish directly; admins moderate afterwards. Whether admins must pre-approve every listing is still an open question for the Scrum coordinator. If they say yes, only the service changes: the map already supports it.
 
@@ -120,7 +120,7 @@ Rule-based and explainable: **+3** when a listing's focus domain matches the stu
 
 `CV`, `CERTIFICATE`, `SUPPORTING`, `PROFILE_PHOTO`
 
-Allowed file types (source of truth: `src/shared/constants/documents.ts`). At most **20 documents** per student.
+Allowed file types (source of truth: `backend/src/shared/constants/documents.ts`). At most **20 documents** per student.
 
 | Type            | MIME types                                                                                                              |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +151,7 @@ Admins can read profiles (moderation) but **not** documents. A withdrawn or reje
 | `OPEN`         | `UNDER_REVIEW`, `RESOLVED`, `REJECTED` | Admin |
 | `UNDER_REVIEW` | `RESOLVED`, `REJECTED`                 | Admin |
 
-Report rules (Phase 7, `src/shared/constants/reports.ts`):
+Report rules (Phase 7, `backend/src/shared/constants/reports.ts`):
 
 - **Target type**: `OPPORTUNITY` (published listings only) or `USER`. Students and company users can report; not themselves.
 - One **pending** (`OPEN` or `UNDER_REVIEW`) report per reporter and target.

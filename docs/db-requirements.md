@@ -2,7 +2,7 @@
 
 > Audience: the database developer, who **owns the schema**. This page lists what the backend
 > needs. It is a request, not a schema: names and types are yours to decide. Mismatches found at
-> integration go in [integration-notes.md](integration-notes.md). Status values must match
+> integration go in [integration-notes.md](../backend/docs/integration-notes.md). Status values must match
 > [shared-values.md](shared-values.md).
 
 ## General needs

@@ -1,5 +1,6 @@
 /**
- * Writes the OpenAPI document to docs/openapi.json without starting the server
+ * Writes the OpenAPI document to docs/openapi.json at the repository root (shared with the
+ * frontend) without starting the server
  * (`npm run openapi:export`). Re-run it after changing any endpoint or DTO, and
  * commit the result: it is the frontend's contract.
  */
@@ -23,7 +24,7 @@ async function exportOpenApi(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: false });
   configureApp(app);
   const document = buildOpenApiDocument(app);
-  const target = path.resolve(__dirname, '..', 'docs', 'openapi.json');
+  const target = path.resolve(__dirname, '..', '..', 'docs', 'openapi.json');
   writeFileSync(target, `${JSON.stringify(document, null, 2)}\n`);
   await app.close();
   console.log(`OpenAPI spec written to ${path.relative(process.cwd(), target)}`);

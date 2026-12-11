@@ -1,27 +1,18 @@
-# Dependencies
-node_modules/
+# Repository-wide safety rules. Each part (backend/, frontend/, database/) adds its own .gitignore.
 
-# Build output
+# Dependencies and build output
+node_modules/
 dist/
 build/
-*.tsbuildinfo
-
-# Tests
 coverage/
-.nyc_output/
 
-# Environment: never commit real secrets (only the template)
+# Environment files: never commit real secrets (only templates)
 .env
 .env.*
 !.env.example
 
-# Uploaded files (keep only the folder placeholder)
-uploads/*
-!uploads/.gitkeep
-
 # Logs
 *.log
-logs/
 npm-debug.log*
 
 # OS / editor
@@ -31,7 +22,3 @@ Thumbs.db
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
-
-# Temp
-.temp/
-.tmp/

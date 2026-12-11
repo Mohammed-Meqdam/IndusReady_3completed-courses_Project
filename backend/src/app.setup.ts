@@ -44,7 +44,7 @@ export function configureApp(app: INestApplication): void {
   app.enableShutdownHooks();
 }
 
-/** The OpenAPI document: served by Swagger UI and exported to docs/openapi.json. */
+/** The OpenAPI document: served by Swagger UI and exported to the root docs/openapi.json. */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   return SwaggerModule.createDocument(
     app,

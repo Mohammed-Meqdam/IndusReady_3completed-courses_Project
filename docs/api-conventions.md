@@ -45,7 +45,7 @@
 
 ### Error codes
 
-The catalogue lives in `src/common/errors/error-codes.ts`. Codes are never renamed or reused: new situations get new codes. Each endpoint in Swagger lists the codes it can return.
+The catalogue lives in `backend/src/common/errors/error-codes.ts`. Codes are never renamed or reused: new situations get new codes. Each endpoint in Swagger lists the codes it can return.
 
 | Code                        | HTTP | Default message                                                    |
 | --------------------------- | ---- | ------------------------------------------------------------------ |
@@ -99,7 +99,7 @@ The auth, company, opportunity, application and file codes are reserved now and 
 
 ## Demo data (development)
 
-When the backend runs with `DATA_SOURCE=memory`, it loads synthetic demo accounts at startup (all with password `Demo@12345`). Run `npm run seed` in the backend folder to list them: one admin, three students (one suspended), an approved company and a pending company, plus sample listings. The data resets on every restart. IDs are fixed, e.g. the published "Backend Developer Intern" listing is always `00000000-0000-4000-8000-000000000041`.
+When the backend runs with `DATA_SOURCE=memory`, it loads synthetic demo accounts at startup (all with password `Demo@12345`). Run `npm run seed` in the `backend/` folder to list them: one admin, three students (one suspended), an approved company and a pending company, plus sample listings. The data resets on every restart. IDs are fixed, e.g. the published "Backend Developer Intern" listing is always `00000000-0000-4000-8000-000000000041`.
 
 ## Authentication
 

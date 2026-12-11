@@ -10,7 +10,7 @@
 
 ## Before you start
 
-1. Start the API with `npm run start:dev` (see [`frontend-quickstart.md`](frontend-quickstart.md)). **Restart it before the run** so the demo data is fresh.
+1. Start the API with `npm run start:dev` inside `backend/` (see [`frontend-quickstart.md`](frontend-quickstart.md)). **Restart it before the run** so the demo data is fresh.
 2. Open Swagger at `http://localhost:3000/api/docs`.
 3. Demo password for every seeded account: `Demo@12345`.
 4. **Switching user:** call `POST /auth/login` (or a register endpoint), copy `data.accessToken`, click **Authorize**, click **Logout** in the dialog if a token is set, paste the new token, and confirm. "As X" in a step means: be logged in as X.

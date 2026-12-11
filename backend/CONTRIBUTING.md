@@ -1,22 +1,26 @@
 # Contributing to IndusReady (backend)
 
+Run all commands inside `backend/`.
+
 ## Branches
 
+The team shares one repository. Each member works on **their own branch**, and `main` holds the full
+system (see the [root README](../README.md)):
+
 ```
-main       ← stable, demo-ready. Only receives merges from develop.
-  └─ develop   ← integration branch. All work is merged here first.
-       ├─ feature/<area>-<short-name>   e.g. feature/auth-refresh-token
-       ├─ fix/<area>-<short-name>       e.g. fix/applications-duplicate-check
-       └─ docs/<short-name>             e.g. docs/api-error-codes
+main        ← full system. Changes only through pull requests, with one reviewer.
+  ├─ backend    ← this folder (backend/). Owned by the backend developer.
+  ├─ frontend   ← frontend/
+  └─ database   ← database/
 ```
 
-1. Start from an up-to-date `develop`: `git switch develop && git pull`
-2. Create your branch: `git switch -c feature/opportunities-search`
-3. Commit in small steps; push; open a pull request **into `develop`**.
-4. At least **one reviewer** must approve before merging. CI (lint, build, tests) must pass.
-5. `develop` is merged into `main` at the end of each sprint or for a demo.
+1. Work on `backend` (short-lived `feature/<area>-<name>` branches merged into `backend` locally are fine).
+2. Commit in small steps and push `backend`.
+3. To update `main`, open a pull request **from `backend` into `main`**. One reviewer must approve, and
+   the Backend CI workflow (lint, build, tests) must pass.
+4. Only change files under `backend/` and the shared `docs/`; never another member's folder.
 
-Never force-push to `main` or `develop`.
+Never push directly to `main`, and never force-push `main` or a shared branch.
 
 ## Commit messages: Conventional Commits
 

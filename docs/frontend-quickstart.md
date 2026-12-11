@@ -9,8 +9,8 @@
 You need **Node.js 24** and **npm 10+**.
 
 ```bash
-git clone <repository-url>
-cd indusready-backend
+git clone https://github.com/Mohammed-Meqdam/IndusReady_3completed-courses_Project.git
+cd IndusReady_3completed-courses_Project/backend   # use the main branch, or fetch the backend branch
 npm install
 cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 ```
@@ -46,7 +46,7 @@ Swagger is the contract: every endpoint, body, response and error code is listed
 
 ## 3. Demo accounts
 
-Every demo account uses the password **`Demo@12345`**. Run `npm run seed` in the backend folder to print this list.
+Every demo account uses the password **`Demo@12345`**. Run `npm run seed` in the `backend/` folder to print this list.
 
 | Role    | Email                           | State                                                       |
 | ------- | ------------------------------- | ----------------------------------------------------------- |
