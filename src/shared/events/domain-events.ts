@@ -1,4 +1,10 @@
-import { ApplicationStatus, OpportunityStatus, ReportStatus, Role } from '../constants';
+import {
+  ApplicationStatus,
+  OpportunityStatus,
+  ReportStatus,
+  ReportTargetType,
+  Role,
+} from '../constants';
 
 /**
  * Domain event catalogue. Modules EMIT these after a state change; side effects
@@ -69,8 +75,14 @@ export interface DomainEventPayloads {
   };
   'application.withdrawn': { applicationId: string; opportunityId: string; studentUserId: string };
 
-  'report.created': { reportId: string; targetType: 'OPPORTUNITY' | 'USER'; targetId: string };
-  'report.resolved': { reportId: string; status: ReportStatus };
+  'report.created': { reportId: string; targetType: ReportTargetType; targetId: string };
+  // Final decision (RESOLVED or REJECTED); the reporter is told.
+  'report.resolved': {
+    reportId: string;
+    status: ReportStatus;
+    reporterUserId: string;
+    note: string;
+  };
 }
 
 /** Compile-time check: every event name has a payload type and vice versa. */
