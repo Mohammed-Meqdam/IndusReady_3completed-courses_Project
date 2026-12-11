@@ -97,6 +97,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return this.fromCode('MALFORMED_JSON');
     if (this.isParserError(exception, 'entity.too.large'))
       return this.fromCode('PAYLOAD_TOO_LARGE');
+    // Nest wraps multer errors the same way; the upload size limit gets its own code.
+    if ((exception as { cause?: { code?: unknown } } | null)?.cause?.code === 'LIMIT_FILE_SIZE')
+      return this.fromCode('FILE_TOO_LARGE');
 
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
