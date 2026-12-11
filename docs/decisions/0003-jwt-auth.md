@@ -1,6 +1,6 @@
 # ADR 0003: JWT access token + httpOnly refresh cookie, argon2id passwords
 
-- **Status:** Accepted (implemented in Phase 3)
+- **Status:** Accepted, implemented in Phase 3
 - **Date:** 2026-12-11
 
 ## Context
@@ -15,6 +15,8 @@ The frontend is a separate single-page app. We need stateless request authentica
 - **Rotation:** each refresh issues a new refresh token and invalidates the old one, which is tracked server-side by a token id/hash. Reusing an old token revokes the session. Logout revokes it too.
 - **Account status is re-checked on every request** (`AccountActiveGuard`), so a suspension takes effect immediately and not after the token expires (BR-08).
 - Admins are seeded only and never self-registered (BR-09).
+- **Custom guards instead of Passport:** `JwtAuthGuard` (token) → `AccountActiveGuard` (account) → `RolesGuard` (role), registered globally in that order. With a single JWT strategy, Passport would only add indirection.
+- Login always runs argon2 (against a dummy hash for unknown emails), so response time doesn't reveal which emails exist.
 
 ## Consequences
 

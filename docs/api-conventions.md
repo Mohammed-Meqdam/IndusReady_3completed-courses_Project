@@ -101,10 +101,46 @@ When the backend runs with `DATA_SOURCE=memory`, it loads synthetic demo account
 
 ## Authentication
 
-- **Access token** (JWT, 15 min): returned in the login response body. Send it as `Authorization: Bearer <token>`.
-- **Refresh token** (7 days): set by the server as an **httpOnly cookie**, so JavaScript cannot read it. Call `POST /api/v1/auth/refresh` with `credentials: 'include'` (fetch) / `withCredentials: true` (axios) to get a new access token.
-- The login response includes `user: { id, email, role, status }` so you can pick the right dashboard (`STUDENT`, `COMPANY`, `ADMIN`).
-- Your dev origin must be listed in the backend's `CORS_ORIGINS` (default `http://localhost:5173`).
+Every endpoint requires a logged-in user **unless Swagger shows no lock icon** (public endpoints: register, login, refresh, logout, health and, later, public listings).
+
+| Endpoint                      | Body                                                               | Result                                                             |
+| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `POST /auth/register/student` | `{ email, password, firstName, lastName }`                         | 201 + login result                                                 |
+| `POST /auth/register/company` | `{ email, password, companyName, industry?, website?, location? }` | 201 + login result. The company starts with verification `PENDING` |
+| `POST /auth/login`            | `{ email, password }`                                              | 200 + login result                                                 |
+| `POST /auth/refresh`          | (none; uses the cookie)                                            | 200 + login result with a **new** cookie                           |
+| `POST /auth/logout`           | (none; uses the cookie)                                            | 204, cookie cleared                                                |
+| `GET /auth/me`                | (none)                                                             | 200 + the account                                                  |
+
+**Login result** (`data`):
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "tokenType": "Bearer",
+  "expiresIn": 900,
+  "user": {
+    "id": "…",
+    "email": "amina.student@indusready.test",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "lastLoginAt": "…",
+    "createdAt": "…"
+  }
+}
+```
+
+- **Access token** (15 min): keep it **in memory** (a variable or store), not in localStorage. Send it as `Authorization: Bearer <token>`. Use `user.role` to choose the dashboard.
+- **Refresh token** (7 days): the server sets it as an **httpOnly cookie** (`refresh_token`, path `/api/v1/auth`). JavaScript can't read it, and it's sent only to the auth endpoints. Every fetch to `/auth/*` must include credentials: `fetch(url, { credentials: 'include' })` or axios `withCredentials: true`.
+- **When a request returns 401** (`TOKEN_INVALID` or `UNAUTHENTICATED`), call `POST /auth/refresh` once, then retry the request. If refresh also returns 401, send the user to the login page.
+- **Refresh only once at a time.** Each refresh rotates the cookie, and presenting an already-used refresh token is treated as theft, which logs that session out. If several requests fail at the same moment, share one refresh call between them ("single-flight").
+- **On page load,** call `POST /auth/refresh` to restore the session from the cookie, since the access token lived only in memory.
+- **Suspended accounts** get `403 ACCOUNT_SUSPENDED` on login, refresh and every protected endpoint. Show a "contact support" message rather than retrying.
+- **Wrong role** gets `403 ROLE_NOT_ALLOWED`. Wrong email or password gets `401 INVALID_CREDENTIALS` (the response deliberately doesn't say which one was wrong).
+- **Password rules:** 8–128 characters, at least one letter and one digit. Emails are case-insensitive.
+- **Rate limits:** register, login and refresh allow 10 requests per minute per client. Everything else allows 100 per minute. Above the limit you get `429 RATE_LIMITED`.
+- **Admin accounts** can't be registered. Use the seeded admin in development.
+- Your dev origin must be listed in the backend's `CORS_ORIGINS` (default `http://localhost:5173`). With the default `AUTH_COOKIE_SAMESITE=strict`, the frontend and API must be on the same site (`localhost` with any port works).
 
 ## File uploads
 
