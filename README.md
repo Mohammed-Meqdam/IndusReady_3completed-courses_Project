@@ -4,7 +4,7 @@ IndusReady is an internship and career-readiness platform. **Students** build pr
 
 This repository is the **backend**: a REST API (`/api/v1`) built with NestJS and TypeScript, designed as a modular monolith so it can grow from a university project to multi-university use.
 
-> **Status:** environment set up. The database is **not connected yet**; features use in-memory repositories until the database teammate delivers the schema. See [`docs/handoff-checklist.md`](docs/) and [`BACKEND_MASTER_PROMPT.md`](BACKEND_MASTER_PROMPT.md) for the roadmap.
+> **Status:** core foundation done (Phase 2). The database is **not connected yet**; the API runs on an in-memory store with synthetic demo data until the database teammate delivers the schema. Roadmap: [`BACKEND_MASTER_PROMPT.md`](BACKEND_MASTER_PROMPT.md); handoffs: [`docs/handoff-checklist.md`](docs/handoff-checklist.md).
 
 ## Requirements
 
@@ -32,6 +32,21 @@ npm run start:dev
 ```
 
 The app checks every environment variable at startup and **refuses to start** if one is missing or invalid. The error lists each problem.
+
+## Demo data
+
+With `DATA_SOURCE=memory` (the default), the API loads **synthetic** demo data at every startup. It never does this in production. All accounts use the password `Demo@12345`:
+
+| Email                           | Role    | Notes                                    |
+| ------------------------------- | ------- | ---------------------------------------- |
+| `admin@indusready.test`         | ADMIN   | The only way to get an admin (BR-09)     |
+| `amina.student@indusready.test` | STUDENT |                                          |
+| `omar.student@indusready.test`  | STUDENT |                                          |
+| `lina.student@indusready.test`  | STUDENT | **Suspended** (tests BR-08)              |
+| `hr@brightpath.test`            | COMPANY | Brightpath Software: **approved**        |
+| `hr@orbit-robotics.test`        | COMPANY | Orbit Robotics: **pending** verification |
+
+There are also five sample listings: two published, one draft, one past its deadline and one closed. Data resets on restart.
 
 ## URLs (local)
 
@@ -111,4 +126,4 @@ uploads/               # local file storage (git-ignored)
 - [docs/api-conventions.md](docs/api-conventions.md): for the **frontend**
 - [docs/shared-values.md](docs/shared-values.md): for the **frontend and database**
 - [docs/db-requirements.md](docs/db-requirements.md): for the **database**
-- [docs/decisions/](docs/decisions/): architecture decision records
+- [docs/decisions/](docs/decisions/): architecture decision records (modular monolith, repository pattern, JWT auth)

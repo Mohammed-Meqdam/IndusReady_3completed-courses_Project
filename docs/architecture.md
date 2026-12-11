@@ -1,7 +1,5 @@
 # Architecture
 
-> Starter version. Sections marked _to be completed_ are filled in as each phase lands.
-
 ## Style: modular monolith
 
 One deployable NestJS application, split into **independent feature modules** with clear boundaries. Any module can later be extracted into its own service without rewriting the others. See [ADR 0001](decisions/0001-modular-monolith-nestjs.md).
@@ -47,12 +45,84 @@ Cross-cutting code lives in `src/common` (guards, filters, interceptors, decorat
 
 ## Request flow
 
-_To be completed in Phase 2:_ request id → logger → throttler → JWT guard → roles guard → account-active guard → validation pipe → controller → service → response envelope interceptor / exception filter.
+```
+HTTP request
+  → helmet, CORS, cookie-parser, JSON body parser          (src/app.setup.ts)
+  → pino-http: assigns request id, sets X-Request-Id        (infrastructure/logger)
+  → guards: ThrottlerGuard  (+ JWT, Roles, AccountActive in Phase 3)
+  → ValidationPipe: DTO checks → VALIDATION_FAILED          (common/pipes)
+  → Controller (thin) → Service (business rules) → Repository interface
+  ← ResponseEnvelopeInterceptor: { success: true, data, meta? }   (common/interceptors)
+  ✗ any error → AllExceptionsFilter: { success: false, error, requestId }  (common/filters)
+```
+
+- Services throw `AppError('SOME_CODE')` and never think in HTTP terms. The status comes from the error catalogue (`common/errors/error-codes.ts`).
+- Controllers return plain DTOs, or `PaginatedResult.of(items, total, page, limit)` for lists. The interceptor wraps them.
+- Unexpected errors become `500 INTERNAL_ERROR` with a generic message. The stack trace goes only to the log, tagged with the request id.
+
+## Infrastructure (swappable adapters)
+
+| Port (inject by token)               | Now                        | Later                | Chosen by        |
+| ------------------------------------ | -------------------------- | -------------------- | ---------------- |
+| Repositories (per module)            | `InMemory*Repository`      | `Prisma*Repository`  | `DATA_SOURCE`    |
+| `STORAGE_SERVICE` → `StorageService` | `LocalStorageDriver`       | S3-compatible driver | `STORAGE_DRIVER` |
+| `MAIL_SERVICE` → `MailService`       | `ConsoleMailDriver`        | SMTP / provider      | `MAIL_DRIVER`    |
+| `PASSWORD_HASHER` → `PasswordHasher` | `Argon2PasswordHasher`     | (same)               | —                |
+| `DomainEventsPublisher`              | EventEmitter2 (in-process) | message queue        | —                |
+
+All of these are **global** modules, so feature modules inject them without importing anything.
+
+**In-memory data:** `InMemoryDatabase` (`infrastructure/database/in-memory`) holds one `InMemoryTable` per entity. Tables return **copies**, never live references, so the in-memory repositories behave like a real database. With `DATA_SOURCE=memory` and outside production, `SeedService` loads synthetic demo data at startup (`npm run seed` lists the accounts).
 
 ## Domain events
 
-_To be completed in Phase 2 (event catalogue in `src/shared/events`)._
+The catalogue lives in `src/shared/events/domain-events.ts`: event names like `application.status_changed`, and the payload type for each. Payloads carry **IDs**, not whole entities.
+
+```ts
+// Emitting (in a service, after the state change succeeded):
+await this.events.publish(DomainEvent.COMPANY_VERIFIED, { companyId, ownerUserId }, { actorId: admin.id });
+
+// Listening (in notifications/audit modules):
+@OnEvent(DomainEvent.COMPANY_VERIFIED)
+async onVerified(event: DomainEventEnvelope<'company.verified'>) { ... }
+```
+
+Rules: emit only **after** the change is saved. Listeners catch their own errors, so a failed notification never fails the business action. Adding an event takes one line in `DomainEvent` and one in `DomainEventPayloads`; the compiler checks both stay in sync.
+
+| Event                                                    | Emitted by           | Typical listeners            |
+| -------------------------------------------------------- | -------------------- | ---------------------------- |
+| `user.registered`                                        | auth                 | audit, (welcome email later) |
+| `user.suspended` / `user.restored`                       | admin                | audit, notifications         |
+| `company.verification_requested`                         | companies            | notifications (admins)       |
+| `company.verified` / `company.rejected`                  | admin                | notifications, audit         |
+| `opportunity.published` / `closed` / `moderated`         | opportunities, admin | audit, recommendations       |
+| `application.submitted` / `status_changed` / `withdrawn` | applications         | notifications                |
+| `report.created` / `report.resolved`                     | reports              | notifications, audit         |
+
+## Status changes
+
+Every status change goes through `assertTransition(MAP, from, to, role, 'Entity')` (`common/utils/transition.util.ts`), using the maps in `src/shared/constants/transitions.ts`. A disallowed change throws `422 INVALID_STATUS_TRANSITION`. Business conditions that aren't about status, like BR-02 "company approved", are checked in the service.
 
 ## How to add a new module
 
-_To be completed in Phase 2 (step-by-step with the first real module as the example)._
+Using a hypothetical `bookmarks` module as the example:
+
+1. **Folder:** `src/modules/bookmarks/` with `entities/`, `dto/`, `repositories/`, `policies/`.
+2. **Entity:** `entities/bookmark.entity.ts` is a plain interface extending `BaseEntity` (`@shared/interfaces`). No decorators, no ORM.
+3. **Repository port:** `repositories/bookmarks.repository.ts`
+   ```ts
+   export const BOOKMARKS_REPOSITORY = Symbol('BOOKMARKS_REPOSITORY');
+   export interface BookmarksRepository {
+     findById(id: string): Promise<Bookmark | null>;
+     create(input: CreateInput<Bookmark>): Promise<Bookmark>;
+   }
+   ```
+   Methods are `async` even in memory, because the Prisma version will be.
+4. **In-memory adapter:** `repositories/in-memory-bookmarks.repository.ts` implements the interface using `InMemoryDatabase.table<Bookmark>(Tables.BOOKMARKS)`. Add the table name to `Tables` and a line to `docs/db-requirements.md`.
+5. **Service:** `bookmarks.service.ts` injects `@Inject(BOOKMARKS_REPOSITORY) repo: BookmarksRepository`. Import the interface with `import { ..., type BookmarksRepository }`, which TypeScript requires for interface-typed constructor parameters. Business rules live here and throw `AppError`.
+6. **Policy (if ownership matters):** `policies/bookmark.policy.ts` holds pure functions like `canManage(user, bookmark)`.
+7. **DTOs:** request DTOs with `class-validator` and `@ApiProperty({ example })`; response DTOs that never expose internal fields such as `passwordHash`.
+8. **Controller:** thin. Decorate each route with `@ApiOperation`, `@ApiEnvelopeResponse(Dto)` or `@ApiPaginatedResponse(Dto)`, and `@ApiErrorResponses(...codes)`.
+9. **Module:** `providers: [BookmarksService, { provide: BOOKMARKS_REPOSITORY, useClass: InMemoryBookmarksRepository }]`. Export the service only if other modules need it. Import the module in `AppModule`.
+10. **Tests:** `bookmarks.service.spec.ts` for each rule, with the in-memory repository; `test/e2e/bookmarks.e2e-spec.ts` for the main path plus the key failure path.
+11. **Docs:** update `shared-values.md`, `api-conventions.md` and `db-requirements.md` if anything shared changed.

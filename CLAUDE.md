@@ -5,7 +5,7 @@ Full roadmap and rules: `BACKEND_MASTER_PROMPT.md` (Phases 0–8). NestJS-specif
 
 ## Current state
 
-- Environment set up (Phase 1 done). **Next: Phase 2 (core foundation).**
+- Phases 1–2 done (setup, core foundation). **Next: Phase 3 (auth & users).**
 - **Database not connected yet.** Build every module against a repository _interface_ with an
   in-memory implementation. Do not install Prisma or a DB driver until Phase 8. The DB schema is
   owned by the database teammate; never invent the final schema.
@@ -36,6 +36,20 @@ Run lint, build, unit and e2e tests before declaring work done.
 - Path aliases: `@common/*`, `@config/*`, `@shared/*`, `@infrastructure/*`, `@modules/*`.
 - Read config via `ConfigService<AppConfig, true>` (`src/config/configuration.ts`), not `process.env`.
   New env vars: add to `.env.example`, `env.validation.ts`, `configuration.ts`, `test/e2e/setup-env.ts` if required.
+
+## Foundation building blocks (use them, don't reinvent)
+
+- Errors: `throw new AppError('CODE')` (`@common/errors`). Codes live in `error-codes.ts` (never rename;
+  add new ones + update `docs/api-conventions.md`). The global filter builds the error envelope.
+- Responses: return DTOs or `PaginatedResult.of(...)` (`@common/dto`); the interceptor adds the envelope.
+  Swagger: `@ApiEnvelopeResponse`, `@ApiPaginatedResponse`, `@ApiErrorResponses` (`@common/decorators`).
+- Status changes: `assertTransition(MAP, from, to, role, 'Entity')` with maps from `@shared/constants`.
+- Events: inject `DomainEventsPublisher`, `publish(DomainEvent.X, payload, { actorId })` after saving.
+- In-memory repos: `InMemoryDatabase.table<T>(Tables.X)`; seed data in `infrastructure/database/seed`.
+- Infra ports (global): `STORAGE_SERVICE`, `MAIL_SERVICE`, `PASSWORD_HASHER`.
+- Gotcha: injecting by interface type requires `import { TOKEN, type MyInterface }` (TS1272 with
+  isolatedModules + emitDecoratorMetadata).
+- Gotcha: don't use `structuredClone` for entities (cross-realm Dates under Jest); use `deepClone`.
 
 ## Conventions
 

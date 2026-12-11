@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { ErrorResponseDto } from './common/dto/api-response.dto';
+import { PaginationMetaDto } from './common/dto/pagination.dto';
+import { validationExceptionFactory } from './common/pipes/validation-exception.factory';
 import { AppConfig } from './config/configuration';
+import { REQUEST_ID_HEADER } from './infrastructure/logger/logger.config';
 
 /**
  * Applies every global HTTP setting. Shared by main.ts and the e2e tests so the
@@ -20,6 +24,8 @@ export function configureApp(app: INestApplication): void {
     origin: corsOrigins,
     // Needed so the browser sends the httpOnly refresh-token cookie.
     credentials: true,
+    // Let frontend code read the request id for bug reports.
+    exposedHeaders: [REQUEST_ID_HEADER],
   });
 
   // Routes become /api/v1/<resource>.
@@ -31,6 +37,7 @@ export function configureApp(app: INestApplication): void {
       whitelist: true, // strip properties that have no decorator
       forbidNonWhitelisted: true, // ...and reject the request if any were sent
       transform: true, // turn payloads into DTO class instances (and cast params)
+      exceptionFactory: validationExceptionFactory, // -> VALIDATION_FAILED with field details
     }),
   );
 
@@ -50,6 +57,7 @@ export function setupSwagger(app: INestApplication): void {
       .setVersion('1.0')
       .addBearerAuth()
       .build(),
+    { extraModels: [ErrorResponseDto, PaginationMetaDto] },
   );
 
   SwaggerModule.setup(`${apiPrefix}/docs`, app, document, {

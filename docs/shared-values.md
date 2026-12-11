@@ -1,8 +1,8 @@
 # Shared values (for frontend and database)
 
 > Audience: frontend and database teammates. These exact strings (UPPER_SNAKE_CASE) are used in
-> the API, in the database and in the UI. The backend's single source of truth will be
-> `src/shared/constants` (Phase 2). **If you need a new value, ask the backend developer first**
+> the API, in the database and in the UI. The backend's single source of truth is
+> `src/shared/constants`. **If you need a new value, ask the backend developer first**
 > so all three layers stay in sync.
 
 ## Roles
@@ -33,23 +33,26 @@
 
 `DRAFT`, `PENDING`, `PUBLISHED`, `CLOSED`, `REJECTED`
 
-Allowed transitions (draft; finalised in Phase 2 / Phase 5):
+Allowed transitions (source of truth: `src/shared/constants/transitions.ts`):
 
-| From        | To                               |
-| ----------- | -------------------------------- |
-| `DRAFT`     | `PENDING`, `PUBLISHED`*          |
-| `PENDING`   | `PUBLISHED`, `REJECTED`, `DRAFT` |
-| `PUBLISHED` | `CLOSED`                         |
-| `REJECTED`  | `DRAFT`                          |
-| `CLOSED`    | (final)                          |
+| From        | To          | By             | Note                                                     |
+| ----------- | ----------- | -------------- | -------------------------------------------------------- |
+| `DRAFT`     | `PUBLISHED` | Company        | Only if the company is `APPROVED` (BR-02). Default flow. |
+| `DRAFT`     | `PENDING`   | Company        | Used only if admin pre-approval of listings is turned on |
+| `PENDING`   | `PUBLISHED` | Admin          |                                                          |
+| `PENDING`   | `REJECTED`  | Admin          |                                                          |
+| `PENDING`   | `DRAFT`     | Company        | Withdraw to edit                                         |
+| `PUBLISHED` | `CLOSED`    | Company, Admin | Admin = moderation                                       |
+| `REJECTED`  | `DRAFT`     | Company        | Fix and resubmit                                         |
+| `CLOSED`    | (final)     |                |                                                          |
 
-\* Direct publish only if the company is `APPROVED` and listing moderation is not required. Whether admins pre-approve listings is an **open decision** for the Scrum coordinator.
+**Decision (default, Phase 2):** approved companies publish directly; admins moderate afterwards. Whether admins must pre-approve every listing is still an open question for the Scrum coordinator. If they say yes, only the service changes: the map already supports it.
 
 ## Application status
 
 `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `REJECTED`, `SELECTED`, `WITHDRAWN`
 
-Allowed transitions (draft; finalised in Phase 6):
+Allowed transitions:
 
 | From                                | To                         | By      |
 | ----------------------------------- | -------------------------- | ------- |
@@ -61,6 +64,16 @@ Allowed transitions (draft; finalised in Phase 6):
 | `SHORTLISTED`                       | `WITHDRAWN`                | Student |
 | `REJECTED`, `SELECTED`, `WITHDRAWN` | (final)                    |         |
 
+A company cannot skip steps (e.g. `SUBMITTED` → `SELECTED`) and `REJECTED` is final.
+
+## Company verification status (transitions)
+
+| From       | To                     | By      |
+| ---------- | ---------------------- | ------- |
+| `PENDING`  | `APPROVED`, `REJECTED` | Admin   |
+| `REJECTED` | `PENDING`              | Company |
+| `APPROVED` | (final)                |         |
+
 ## Document type
 
 `CV`, `CERTIFICATE`, `SUPPORTING`, `PROFILE_PHOTO`
@@ -68,3 +81,10 @@ Allowed transitions (draft; finalised in Phase 6):
 ## Report status
 
 `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `REJECTED`
+
+| From           | To                                     | By    |
+| -------------- | -------------------------------------- | ----- |
+| `OPEN`         | `UNDER_REVIEW`, `RESOLVED`, `REJECTED` | Admin |
+| `UNDER_REVIEW` | `RESOLVED`, `REJECTED`                 | Admin |
+
+An invalid change returns `422 INVALID_STATUS_TRANSITION`, with the allowed targets in `error.details`.

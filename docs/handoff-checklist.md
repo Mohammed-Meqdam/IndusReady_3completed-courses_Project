@@ -19,4 +19,18 @@
 - [ ] Frontend: dev server origin (for `CORS_ORIGINS`, default `http://localhost:5173`)
 - [ ] Scrum coordinator: decision on whether admins pre-approve listings (see `shared-values.md`)
 
+## Core foundation (Phase 2)
+
+**Backend gives**
+
+- [x] Response and error envelopes live; error-code catalogue in `docs/api-conventions.md`: for frontend
+- [x] Final status transition tables in `docs/shared-values.md`: for frontend + database
+- [x] Synthetic demo accounts and listings with fixed IDs (README, `npm run seed`): for frontend
+- [x] `X-Request-Id` header on every response (readable via CORS): for frontend bug reports
+
+**Backend needs**
+
+- [ ] Scrum coordinator: confirm the default "approved companies publish directly" (or require admin pre-approval)
+- [ ] Database: confirm the application status-history table (needed for the audit trail)
+
 _Later sprints are added as phases start._

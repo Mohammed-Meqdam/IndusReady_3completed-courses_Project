@@ -19,22 +19,23 @@ describe('Health (e2e)', () => {
     await app.close();
   });
 
-  it('GET /api/v1/health returns 200 with status ok', async () => {
+  it('GET /api/v1/health returns 200 with status ok inside the envelope', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
 
     expect(res.body).toEqual({
-      status: 'ok',
-      uptime: expect.any(Number),
-      timestamp: expect.any(String),
+      success: true,
+      data: { status: 'ok', uptime: expect.any(Number), timestamp: expect.any(String) },
     });
   });
 
-  it('sets security headers (helmet)', async () => {
+  it('sets security headers (helmet) and disables caching', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['cache-control']).toContain('no-store');
   });
 
-  it('returns 404 for unversioned routes', async () => {
+  it('does not serve routes outside /api/v1', async () => {
+    // Paths outside the global prefix aren't API routes, so a plain 404 (no envelope) is fine.
     await request(app.getHttpServer()).get('/health').expect(404);
   });
 });
