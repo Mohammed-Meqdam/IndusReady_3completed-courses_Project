@@ -21,6 +21,7 @@ export const Tables = {
   NOTIFICATIONS: 'notifications',
   REPORTS: 'reports',
   AUDIT_LOGS: 'audit_logs',
+  REFRESH_SESSIONS: 'refresh_sessions',
 } as const;
 export type TableName = (typeof Tables)[keyof typeof Tables];
 

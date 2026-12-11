@@ -56,6 +56,7 @@ export function setupSwagger(app: INestApplication): void {
       .setDescription('Internship and career-readiness platform: REST API (v1)')
       .setVersion('1.0')
       .addBearerAuth()
+      .addCookieAuth('refresh_token', { type: 'apiKey', in: 'cookie' }, 'refresh_token')
       .build(),
     { extraModels: [ErrorResponseDto, PaginationMetaDto] },
   );
