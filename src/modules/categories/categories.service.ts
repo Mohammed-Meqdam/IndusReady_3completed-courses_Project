@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError } from '@common/errors';
+import { DomainEventsPublisher } from '@infrastructure/events/domain-events.publisher';
+import { DomainEvent } from '@shared/events';
 import { PaginatedResult } from '@common/dto';
 import { CategoryType } from '@shared/constants';
 import { SortOption } from '@shared/interfaces';
@@ -31,7 +33,10 @@ export function slugify(name: string): string {
 
 @Injectable()
 export class CategoriesService {
-  constructor(@Inject(CATEGORIES_REPOSITORY) private readonly categories: CategoriesRepository) {}
+  constructor(
+    @Inject(CATEGORIES_REPOSITORY) private readonly categories: CategoriesRepository,
+    private readonly events: DomainEventsPublisher,
+  ) {}
 
   async list(input: ListCategoriesInput): Promise<PaginatedResult<Category>> {
     const sort: SortOption<Category> = { field: 'name', direction: 'asc' };
@@ -48,12 +53,23 @@ export class CategoriesService {
     return category;
   }
 
-  async create(type: CategoryType, name: string): Promise<Category> {
+  /** `actorId`: the admin making the change (audited, BR-06); null for system use. */
+  async create(type: CategoryType, name: string, actorId: string | null = null): Promise<Category> {
     const slug = this.requireSlug(name);
-    return this.categories.create({ type, name: name.trim(), slug, isActive: true });
+    const created = await this.categories.create({ type, name: name.trim(), slug, isActive: true });
+    await this.events.publish(
+      DomainEvent.CATEGORY_CREATED,
+      { categoryId: created.id, type, name: created.name },
+      { actorId },
+    );
+    return created;
   }
 
-  async update(id: string, patch: { name?: string; isActive?: boolean }): Promise<Category> {
+  async update(
+    id: string,
+    patch: { name?: string; isActive?: boolean },
+    actorId: string | null = null,
+  ): Promise<Category> {
     const updated = await this.categories.update(id, {
       ...(patch.name !== undefined && {
         name: patch.name.trim(),
@@ -62,6 +78,15 @@ export class CategoriesService {
       ...(patch.isActive !== undefined && { isActive: patch.isActive }),
     });
     if (!updated) throw AppError.notFound('Category');
+    await this.events.publish(
+      DomainEvent.CATEGORY_UPDATED,
+      {
+        categoryId: id,
+        ...(patch.name !== undefined && { name: updated.name }),
+        ...(patch.isActive !== undefined && { isActive: patch.isActive }),
+      },
+      { actorId },
+    );
     return updated;
   }
 

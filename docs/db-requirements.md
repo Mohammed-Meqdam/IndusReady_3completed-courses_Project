@@ -81,7 +81,7 @@ The status history (answers open question 3: a separate table). `application_id`
 
 ### AuditLog
 
-`actor_user_id` (FK User, nullable for system actions), `action` (≤64, the event name, e.g. `user.suspended`), `target_type` (`USER` | `COMPANY` | `OPPORTUNITY` | `REPORT`), `target_id` (UUID, not a foreign key), `metadata` (JSON object of strings: reason, note, new status), `occurred_at` (when it happened), `created_at`. **Append-only**: the backend never updates or deletes rows (a DB-level guard such as revoking UPDATE/DELETE is welcome). Indexes on `occurred_at`, (`actor_user_id`, `occurred_at`) and (`target_type`, `target_id`).
+`actor_user_id` (FK User, nullable for system actions), `action` (≤64, the event name, e.g. `user.suspended`), `target_type` (`USER` | `COMPANY` | `OPPORTUNITY` | `REPORT` | `CATEGORY`), `target_id` (UUID, not a foreign key), `metadata` (JSON object of strings: reason, note, status change, changed category fields), `occurred_at` (when it happened), `created_at`. **Append-only**: the backend never updates or deletes rows (a DB-level guard such as revoking UPDATE/DELETE is welcome). Indexes on `occurred_at`, (`actor_user_id`, `occurred_at`) and (`target_type`, `target_id`).
 
 ### Category
 

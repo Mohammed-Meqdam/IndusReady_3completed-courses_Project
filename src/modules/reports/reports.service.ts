@@ -114,7 +114,7 @@ export class ReportsService {
 
   /**
    * OPEN -> UNDER_REVIEW -> RESOLVED | REJECTED. A final decision needs a note (shown to the
-   * reporter) and emits report.resolved, which notifies the reporter and is audited (BR-06).
+   * reporter) and emits report.resolved, which notifies the reporter. Every move emits report.status_changed, which the audit log records (BR-06).
    * Acting on the target (taking a listing down, suspending a user) is a separate admin action.
    */
   async changeStatus(
@@ -137,6 +137,11 @@ export class ReportsService {
       handledByUserId: admin.id,
       ...(final && { resolutionNote: note, resolvedAt: new Date() }),
     });
+    await this.events.publish(
+      DomainEvent.REPORT_STATUS_CHANGED,
+      { reportId: id, from: report.status, to: status, note: note ?? null },
+      { actorId: admin.id },
+    );
     if (final) {
       await this.events.publish(
         DomainEvent.REPORT_RESOLVED,

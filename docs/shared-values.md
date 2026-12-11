@@ -155,11 +155,12 @@ Report rules (Phase 7, `src/shared/constants/reports.ts`):
 
 - **Target type**: `OPPORTUNITY` (published listings only) or `USER`. Students and company users can report; not themselves.
 - One **pending** (`OPEN` or `UNDER_REVIEW`) report per reporter and target.
+- **The reporter stays anonymous** to the reported company or user: only admins see `reporterUserId`. Nothing sent to the reported party mentions the report.
 - Reason 10–1000 characters. A final decision (`RESOLVED` = action taken, `REJECTED` = no violation) needs a note of 5–500 characters, shown to the reporter.
 - Admin reasons for suspending, taking down or closing: 5–500 characters.
 
 ## Audit target type
 
-`USER`, `COMPANY`, `OPPORTUNITY`, `REPORT`. The audit `action` is the domain event name.
+`USER`, `COMPANY`, `OPPORTUNITY`, `REPORT`, `CATEGORY`. The audit `action` is the domain event name. **Every admin write action is audited (BR-06)**: company verification decisions, suspend/restore, listing moderation, every report status change, and category creation and changes.
 
 An invalid change returns `422 INVALID_STATUS_TRANSITION`, with the allowed targets in `error.details`.

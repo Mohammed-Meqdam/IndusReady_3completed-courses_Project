@@ -32,7 +32,10 @@ const RECRUITER = user('recruiter-1', Role.COMPANY);
 
 async function setup(checker?: ApplicationAccessChecker) {
   const db = new InMemoryDatabase();
-  const categories = new CategoriesService(new InMemoryCategoriesRepository(db));
+  const categories = new CategoriesService(
+    new InMemoryCategoriesRepository(db),
+    new DomainEventsPublisher(new EventEmitter2()),
+  );
   const companiesRepo = new InMemoryCompaniesRepository(db);
   const companies = new CompaniesService(
     companiesRepo,

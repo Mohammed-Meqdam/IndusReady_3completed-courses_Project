@@ -12,7 +12,9 @@ export const AUDITED_ACTIONS: DomainEventName[] = [
   DomainEvent.USER_SUSPENDED,
   DomainEvent.USER_RESTORED,
   DomainEvent.OPPORTUNITY_MODERATED,
-  DomainEvent.REPORT_RESOLVED,
+  DomainEvent.REPORT_STATUS_CHANGED,
+  DomainEvent.CATEGORY_CREATED,
+  DomainEvent.CATEGORY_UPDATED,
 ];
 
 export class ListAuditLogsQueryDto extends PaginationQueryDto {

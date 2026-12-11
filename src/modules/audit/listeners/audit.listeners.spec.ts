@@ -29,24 +29,46 @@ describe('AuditListeners', () => {
       reason: 'Fee',
       ...meta('admin-1'),
     });
-    await listeners.onReportResolved({
+    await listeners.onCategoryCreated({
+      categoryId: 'cat-1',
+      type: 'SKILL',
+      name: 'Rust',
+      ...meta('admin-1'),
+    });
+    await listeners.onCategoryUpdated({ categoryId: 'cat-1', isActive: false, ...meta('admin-1') });
+    await listeners.onReportStatusChanged({
       reportId: 'r-1',
-      status: 'RESOLVED',
-      reporterUserId: 's-1',
+      from: 'OPEN',
+      to: 'UNDER_REVIEW',
+      note: null,
+      ...meta('admin-1'),
+    });
+    await listeners.onReportStatusChanged({
+      reportId: 'r-1',
+      from: 'UNDER_REVIEW',
+      to: 'RESOLVED',
       note: 'Done',
       ...meta('admin-1'),
     });
 
     const all = await audit.list({}, 1, 20);
-    expect(all.meta.total).toBe(6);
+    expect(all.meta.total).toBe(9);
     // Newest first: the last action is on top.
     expect(all.items[0]).toMatchObject({
-      action: DomainEvent.REPORT_RESOLVED,
+      action: DomainEvent.REPORT_STATUS_CHANGED,
       targetType: 'REPORT',
       targetId: 'r-1',
       actorUserId: 'admin-1',
-      metadata: { status: 'RESOLVED', note: 'Done' },
+      metadata: { from: 'UNDER_REVIEW', to: 'RESOLVED', note: 'Done' },
     });
+    // A move without a note stores no note key.
+    expect(all.items[1].metadata).toEqual({ from: 'OPEN', to: 'UNDER_REVIEW' });
+    expect(all.items[2]).toMatchObject({
+      action: DomainEvent.CATEGORY_UPDATED,
+      targetType: 'CATEGORY',
+      metadata: { isActive: 'false' },
+    });
+    expect(all.items[3].metadata).toEqual({ type: 'SKILL', name: 'Rust' });
     expect(all.items.find((l) => l.action === DomainEvent.USER_SUSPENDED)?.metadata).toEqual({
       reason: 'Spam',
     });

@@ -19,7 +19,8 @@
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "prepare": "husky",
-    "seed": "ts-node --transpile-only -r tsconfig-paths/register src/infrastructure/database/seed/print-seed-accounts.ts"
+    "seed": "ts-node --transpile-only -r tsconfig-paths/register src/infrastructure/database/seed/print-seed-accounts.ts",
+    "openapi:export": "ts-node --transpile-only -r tsconfig-paths/register src/export-openapi.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

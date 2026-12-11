@@ -31,7 +31,10 @@ async function setup() {
   const emitter = new EventEmitter2();
   const emitted: string[] = [];
   emitter.onAny((event) => emitted.push(String(event)));
-  const categories = new CategoriesService(new InMemoryCategoriesRepository(db));
+  const categories = new CategoriesService(
+    new InMemoryCategoriesRepository(db),
+    new DomainEventsPublisher(new EventEmitter2()),
+  );
   const repo = new InMemoryCompaniesRepository(db);
   const service = new CompaniesService(repo, new DomainEventsPublisher(emitter), categories);
   const it = await categories.create(CategoryType.INDUSTRY, 'Information Technology');

@@ -274,7 +274,8 @@ describe('Admin, reports, audit (e2e)', () => {
         resolutionNote: 'The listing was taken down.',
       });
       expect(mine.body.data[0]).not.toHaveProperty('handledByUserId');
-      expect(await auditActions()).toEqual(['report.resolved']);
+      // Both moves are audited (BR-06), newest first.
+      expect(await auditActions()).toEqual(['report.status_changed', 'report.status_changed']);
     });
   });
 
@@ -298,5 +299,64 @@ describe('Admin, reports, audit (e2e)', () => {
       }),
     ]);
     await http().get('/api/v1/admin/audit-logs?action=user.deleted').set(admin).expect(400);
+  });
+
+  it('audits category changes made by admins (BR-06)', async () => {
+    const admin = await as(ADMIN);
+    const created = await http()
+      .post('/api/v1/categories')
+      .set(admin)
+      .send({ type: 'SKILL', name: 'Rust' })
+      .expect(201);
+    const id = created.body.data.id as string;
+    await http().patch(`/api/v1/categories/${id}`).set(admin).send({ isActive: false }).expect(200);
+    const res = await http()
+      .get(`/api/v1/admin/audit-logs?targetType=CATEGORY&targetId=${id}`)
+      .set(admin)
+      .expect(200);
+    expect(res.body.data).toEqual([
+      expect.objectContaining({ action: 'category.updated', metadata: { isActive: 'false' } }),
+      expect.objectContaining({
+        action: 'category.created',
+        actorUserId: SeedIds.adminUser,
+        metadata: { type: 'SKILL', name: 'Rust' },
+      }),
+    ]);
+  });
+
+  it('never shows the reporter to the reported party', async () => {
+    // Amina reports Brightpath's listing; an admin takes it down and resolves the report.
+    const report = await http()
+      .post('/api/v1/reports')
+      .set(await as(AMINA))
+      .send({
+        targetType: 'OPPORTUNITY',
+        targetId: SeedIds.oppPublished1,
+        reason: 'The listing title does not match the job.',
+      })
+      .expect(201);
+    const admin = await as(ADMIN);
+    await http()
+      .post(`/api/v1/admin/opportunities/${SeedIds.oppPublished1}/moderation`)
+      .set(admin)
+      .send({ action: 'TAKE_DOWN', reason: 'Misleading title' })
+      .expect(200);
+    await http()
+      .post(`/api/v1/admin/reports/${report.body.data.id as string}/status`)
+      .set(admin)
+      .send({ status: 'RESOLVED', note: 'The listing was taken down.' })
+      .expect(200);
+
+    const company = await as(BRIGHTPATH);
+    const notes = await http().get('/api/v1/notifications').set(company).expect(200);
+    const text = JSON.stringify(notes.body);
+    expect(text).not.toContain(SeedIds.studentUser1);
+    expect(text).not.toContain(AMINA);
+    expect(text).not.toContain(report.body.data.id as string);
+    expect(await notificationTypes(BRIGHTPATH)).not.toContain('REPORT_RESOLVED');
+    // Report endpoints give the reported company nothing about it either.
+    await http().get('/api/v1/admin/reports').set(company).expect(403);
+    const mine = await http().get('/api/v1/reports/mine').set(company).expect(200);
+    expect(mine.body.data).toEqual([]);
   });
 });

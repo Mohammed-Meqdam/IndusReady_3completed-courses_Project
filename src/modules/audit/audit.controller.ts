@@ -15,9 +15,10 @@ export class AuditController {
 
   @Get()
   @ApiOperation({
-    summary: 'Sensitive admin actions, newest first (BR-06)',
+    summary: 'Admin write actions, newest first (BR-06)',
     description:
-      'Company verification decisions, user suspension and restore, listing moderation and report decisions.',
+      'Every admin write action: company verification decisions, user suspension and restore, listing moderation, ' +
+      'every report status change, and category creation and changes.',
   })
   @ApiPaginatedResponse(AuditLogResponseDto)
   @ApiErrorResponses(
