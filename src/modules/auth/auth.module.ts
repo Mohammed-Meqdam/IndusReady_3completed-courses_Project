@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { InMemoryRefreshSessionsRepository } from './repositories/in-memory-refresh-sessions.repository';
 import { REFRESH_SESSIONS_REPOSITORY } from './repositories/refresh-sessions.repository';
 import { AuthTokensService } from './tokens/auth-tokens.service';
+import { SessionListeners } from './listeners/session.listeners';
 
 @Module({
   // Secrets are passed per call (access and refresh use different ones), so no global secret here.
@@ -20,10 +21,11 @@ import { AuthTokensService } from './tokens/auth-tokens.service';
     AuthTokensService,
     JwtAuthGuard,
     AccountActiveGuard,
+    SessionListeners,
     { provide: REFRESH_SESSIONS_REPOSITORY, useClass: InMemoryRefreshSessionsRepository },
   ],
-  // Guards are registered globally in AppModule; AuthTokensService is exported for
-  // admin actions later (log out everywhere on suspension).
+  // Guards are registered globally in AppModule. Suspension logs out everywhere via
+  // SessionListeners (event), so no other module needs AuthTokensService.
   exports: [JwtAuthGuard, AccountActiveGuard, AuthTokensService],
 })
 export class AuthModule {}

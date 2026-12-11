@@ -2,7 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { AppError } from '@common/errors';
 import { AccountStatus, Role } from '@shared/constants';
 import { User } from './entities/user.entity';
-import { USERS_REPOSITORY, type UsersRepository } from './repositories/users.repository';
+import {
+  USERS_REPOSITORY,
+  UserFilter,
+  type UsersRepository,
+} from './repositories/users.repository';
+import { PageRequest, PageResult } from '@shared/interfaces';
 
 export interface CreateAccountInput {
   email: string;
@@ -35,6 +40,23 @@ export class UsersService {
 
   findByEmail(email: string): Promise<User | null> {
     return this.users.findByEmail(UsersService.normalizeEmail(email));
+  }
+
+  findPage(filter: UserFilter, page: PageRequest<User>): Promise<PageResult<User>> {
+    return this.users.findPage(filter, page);
+  }
+
+  count(filter: UserFilter): Promise<number> {
+    return this.users.count(filter);
+  }
+
+  /** Active admins, e.g. to notify them of new reports. */
+  async listActiveAdminIds(): Promise<string[]> {
+    const page = await this.users.findPage(
+      { role: Role.ADMIN, status: AccountStatus.ACTIVE },
+      { page: 1, limit: 100 },
+    );
+    return page.items.map((u) => u.id);
   }
 
   async createAccount({ email, passwordHash, role }: CreateAccountInput): Promise<User> {

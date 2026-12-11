@@ -64,6 +64,16 @@ export class ApplicationsService {
     return this.applications.listOpportunityIdsByStudent(studentUserId);
   }
 
+  /** Dashboard: number of applications per status. */
+  async countByStatus(): Promise<Record<ApplicationStatus, number>> {
+    const statuses = Object.values(ApplicationStatus);
+    const counts = await Promise.all(statuses.map((status) => this.applications.count({ status })));
+    return Object.fromEntries(statuses.map((s, i) => [s, counts[i]])) as Record<
+      ApplicationStatus,
+      number
+    >;
+  }
+
   // --- Student ------------------------------------------------------------------------------
 
   /** BR-03 (open listing) and BR-04 (once per listing, withdrawn included). */

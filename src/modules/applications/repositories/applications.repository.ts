@@ -22,6 +22,7 @@ export interface ApplicationsRepository {
   /** Throws APPLICATION_DUPLICATE if the student already applied (unique student + listing). */
   create(input: CreateInput<Application>): Promise<Application>;
   update(id: string, patch: UpdateInput<Application>): Promise<Application | null>;
+  count(filter: ApplicationFilter): Promise<number>;
   /** True if any application matches with a status in `statuses`. */
   exists(filter: ApplicationFilter, statuses?: readonly ApplicationStatus[]): Promise<boolean>;
   listOpportunityIdsByStudent(studentUserId: string): Promise<string[]>;

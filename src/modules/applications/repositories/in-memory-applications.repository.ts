@@ -53,6 +53,10 @@ export class InMemoryApplicationsRepository implements ApplicationsRepository {
     return Promise.resolve(this.table.update(id, patch));
   }
 
+  count(filter: ApplicationFilter): Promise<number> {
+    return Promise.resolve(this.table.count((a) => matches(a, filter)));
+  }
+
   exists(filter: ApplicationFilter, statuses?: readonly ApplicationStatus[]): Promise<boolean> {
     return Promise.resolve(
       this.table.count((a) => matches(a, filter) && (!statuses || statuses.includes(a.status))) > 0,
