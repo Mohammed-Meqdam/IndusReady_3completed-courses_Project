@@ -25,6 +25,7 @@ export interface CompaniesRepository {
   findById(id: string): Promise<Company | null>;
   findByIds(ids: string[]): Promise<Company[]>;
   findPage(filter: CompanyFilter, page: PageRequest<Company>): Promise<PageResult<Company>>;
+  count(filter: CompanyFilter): Promise<number>;
   update(id: string, patch: UpdateInput<Company>): Promise<Company | null>;
 
   /** Creates the company and its first member (OWNER) together. */

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { CompaniesService } from '@modules/companies/companies.service';
 import { OpportunitiesService } from '@modules/opportunities/opportunities.service';
+import { UsersService } from '@modules/users/users.service';
 import { NotificationEntityType, NotificationType } from '@shared/constants';
 import { DomainEvent, type DomainEventEnvelope } from '@shared/events';
 import { NotificationsService } from '../notifications.service';
@@ -25,6 +26,7 @@ export class NotificationListeners {
     private readonly notifications: NotificationsService,
     private readonly companies: CompaniesService,
     private readonly opportunities: OpportunitiesService,
+    private readonly users: UsersService,
   ) {}
 
   @OnEvent(DomainEvent.APPLICATION_SUBMITTED)
@@ -96,6 +98,47 @@ export class NotificationListeners {
         body: `Reason: ${e.reason}. Update your profile and request verification again.`,
         entityType: NotificationEntityType.COMPANY,
         entityId: e.companyId,
+      });
+    });
+  }
+
+  @OnEvent(DomainEvent.OPPORTUNITY_MODERATED)
+  async onOpportunityModerated(e: DomainEventEnvelope<'opportunity.moderated'>): Promise<void> {
+    await this.safely(e, async () => {
+      const opp = await this.opportunities.findById(e.opportunityId);
+      const what = e.newStatus === 'CLOSED' ? 'closed' : 'taken down';
+      await this.notifications.notify(await this.memberIds(e.companyId), {
+        type: NotificationType.OPPORTUNITY_MODERATED,
+        title: 'Listing moderated',
+        body: `An admin ${what} "${opp?.title ?? 'your listing'}". Reason: ${e.reason}`,
+        entityType: NotificationEntityType.OPPORTUNITY,
+        entityId: e.opportunityId,
+      });
+    });
+  }
+
+  @OnEvent(DomainEvent.REPORT_CREATED)
+  async onReportCreated(e: DomainEventEnvelope<'report.created'>): Promise<void> {
+    await this.safely(e, async () => {
+      await this.notifications.notify(await this.users.listActiveAdminIds(), {
+        type: NotificationType.REPORT_CREATED,
+        title: 'New report',
+        body: `A ${e.targetType === 'USER' ? 'user' : 'listing'} was reported and needs review.`,
+        entityType: NotificationEntityType.REPORT,
+        entityId: e.reportId,
+      });
+    });
+  }
+
+  @OnEvent(DomainEvent.REPORT_RESOLVED)
+  async onReportResolved(e: DomainEventEnvelope<'report.resolved'>): Promise<void> {
+    await this.safely(e, async () => {
+      await this.notifications.notify([e.reporterUserId], {
+        type: NotificationType.REPORT_RESOLVED,
+        title: 'Your report was reviewed',
+        body: `Decision: ${e.status === 'RESOLVED' ? 'action taken' : 'no action needed'}. ${e.note}`,
+        entityType: NotificationEntityType.REPORT,
+        entityId: e.reportId,
       });
     });
   }

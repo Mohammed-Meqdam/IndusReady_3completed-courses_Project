@@ -40,6 +40,14 @@ export class InMemoryCompaniesRepository implements CompaniesRepository {
     );
   }
 
+  count(filter: CompanyFilter): Promise<number> {
+    return Promise.resolve(
+      this.companies.count(
+        (c) => !filter.verificationStatus || c.verificationStatus === filter.verificationStatus,
+      ),
+    );
+  }
+
   update(id: string, patch: UpdateInput<Company>): Promise<Company | null> {
     return Promise.resolve(this.companies.update(id, patch));
   }

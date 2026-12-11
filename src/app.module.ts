@@ -15,6 +15,8 @@ import { buildLoggerParams } from './infrastructure/logger/logger.config';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { SecurityModule } from './infrastructure/security/security.module';
 import { StorageModule } from './infrastructure/storage/storage.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AccountActiveGuard } from './modules/auth/guards/account-active.guard';
 import { CategoriesModule } from './modules/categories/categories.module';
@@ -24,6 +26,7 @@ import { ApplicationsModule } from './modules/applications/applications.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OpportunitiesModule } from './modules/opportunities/opportunities.module';
 import { RecommendationsModule } from './modules/recommendations/recommendations.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { StudentsModule } from './modules/students/students.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
@@ -81,6 +84,9 @@ import { HealthModule } from './modules/health/health.module';
     ApplicationsModule,
     NotificationsModule,
     RecommendationsModule,
+    ReportsModule,
+    AuditModule,
+    AdminModule,
   ],
   providers: [
     // Global guards run in THIS order (secure by default; opt out with @Public()):

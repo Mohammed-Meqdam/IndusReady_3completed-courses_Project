@@ -87,6 +87,11 @@ export class CompaniesService {
     return ids.length ? this.companies.findByIds([...new Set(ids)]) : Promise.resolve([]);
   }
 
+  /** Dashboard counts; no status = all companies. */
+  count(verificationStatus?: CompanyVerificationStatus): Promise<number> {
+    return this.companies.count({ verificationStatus });
+  }
+
   /** The company membership of a user, or null if the user isn't a company representative. */
   findMembership(userId: string): Promise<CompanyMember | null> {
     return this.companies.findMembershipByUserId(userId);

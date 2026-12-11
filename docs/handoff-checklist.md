@@ -90,4 +90,18 @@
 - [ ] Database: confirm the separate `ApplicationStatusChange` table.
 - [ ] Database: `cv_document_id` must survive deleting the CV after the application is withdrawn or rejected: soft-deleted Document (`deleted_at`) or no foreign key? See `db-requirements.md`.
 
+## Admin, reports, audit (Phase 7)
+
+**Backend gives**
+
+- [x] Admin, report and audit endpoints in `docs/api-conventions.md`: for frontend
+- [x] Account status, listing moderation, report rules and new notification types in `docs/shared-values.md`: for frontend
+- [x] Report and AuditLog fields in `docs/db-requirements.md`: for database
+
+**Backend needs**
+
+- [ ] Scrum coordinator: which admin actions are "sensitive" (BR-06)? Audited now: company verification decisions, suspend/restore, listing moderation and final report decisions. **Not** audited yet: category changes and moving a report to `UNDER_REVIEW`.
+- [ ] Scrum coordinator: should the reporter's identity stay hidden from the reported company or user? It is visible to admins only now.
+- [ ] Database: confirm Report and AuditLog (append-only) as described.
+
 _Later sprints are added as phases start._

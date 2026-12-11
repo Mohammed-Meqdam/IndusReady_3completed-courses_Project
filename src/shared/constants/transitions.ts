@@ -1,5 +1,6 @@
 import { Role } from './roles';
 import {
+  AccountStatus,
   ApplicationStatus,
   CompanyVerificationStatus,
   OpportunityStatus,
@@ -32,7 +33,8 @@ export const OPPORTUNITY_TRANSITIONS: TransitionMap<OpportunityStatus> = {
     DRAFT: [Role.COMPANY], // company withdraws it for editing
   },
   PUBLISHED: {
-    CLOSED: [Role.COMPANY, Role.ADMIN], // ADMIN = moderation (Phase 7)
+    CLOSED: [Role.COMPANY, Role.ADMIN], // ADMIN: "remove" moderation, final
+    REJECTED: [Role.ADMIN], // ADMIN: "disable" moderation (taken down; the company can fix it)
   },
   REJECTED: {
     DRAFT: [Role.COMPANY], // fix and resubmit
@@ -70,6 +72,16 @@ export const COMPANY_VERIFICATION_TRANSITIONS: TransitionMap<CompanyVerification
     PENDING: [Role.COMPANY], // resubmit after fixing the profile
   },
   APPROVED: {},
+};
+
+/**
+ * Account status. Only admins change it (BR-08). PENDING_VERIFICATION is reserved for
+ * email verification (not in the MVP), so nothing moves into or out of it yet.
+ */
+export const ACCOUNT_STATUS_TRANSITIONS: TransitionMap<AccountStatus> = {
+  ACTIVE: { SUSPENDED: [Role.ADMIN] },
+  SUSPENDED: { ACTIVE: [Role.ADMIN] },
+  PENDING_VERIFICATION: {},
 };
 
 export const REPORT_TRANSITIONS: TransitionMap<ReportStatus> = {

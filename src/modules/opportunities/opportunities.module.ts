@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CategoriesModule } from '@modules/categories/categories.module';
 import { CompaniesModule } from '@modules/companies/companies.module';
+import { AdminOpportunitiesController } from './admin-opportunities.controller';
 import { CompanyOpportunitiesController } from './company-opportunities.controller';
 import { OpportunitiesController } from './opportunities.controller';
 import { OpportunitiesService } from './opportunities.service';
@@ -20,6 +21,7 @@ import { SavedOpportunitiesService } from './saved-opportunities.service';
     OpportunitiesController,
     CompanyOpportunitiesController,
     SavedOpportunitiesController,
+    AdminOpportunitiesController,
   ],
   providers: [
     OpportunitiesService,

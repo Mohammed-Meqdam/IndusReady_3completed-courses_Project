@@ -22,7 +22,7 @@ Because services depend only on the repository **interface**, switching from in-
 | ----------------- | ------------------------------------------------------------ | ------- |
 | `health`          | Liveness check (`GET /api/v1/health`)                        | ✅ done |
 | `auth`            | Register (student/company), login, refresh, logout, me       | ✅ done |
-| `users`           | Account core and status (active/suspended)                   | ✅ core |
+| `users`           | Account core and status (active/suspended)                   | ✅ done |
 | `students`        | Profile, skills, achievements, visibility                    | ✅ done |
 | `companies`       | Company profile, members, verification (incl. admin)         | ✅ done |
 | `documents`       | CV/certificate upload with access control                    | ✅ done |
@@ -31,9 +31,9 @@ Because services depend only on the repository **interface**, switching from in-
 | `applications`    | Apply, track, applicant management, CV sharing (BR-07)       | ✅ done |
 | `notifications`   | In-app notifications (event listener)                        | ✅ done |
 | `recommendations` | Rule-based listing suggestions (`RecommendationEngine` port) | ✅ done |
-| `admin`           | Dashboard, verification, suspension, moderation              | Phase 7 |
-| `reports`         | User reports on listings/accounts                            | Phase 7 |
-| `audit`           | Audit log of sensitive actions (event listener)              | Phase 7 |
+| `admin`           | Dashboard, user search, suspension and restore               | ✅ done |
+| `reports`         | User reports on listings/accounts, admin review              | ✅ done |
+| `audit`           | Audit log of sensitive actions (event listener)              | ✅ done |
 | `messaging`       | Placeholder for a future sprint                              | later   |
 
 Cross-cutting code lives in `src/common` (guards, filters, interceptors, decorators, errors), `src/shared` (constants, events, interfaces) and `src/infrastructure` (database, storage, mail, logger adapters behind interfaces).
@@ -97,15 +97,17 @@ async onVerified(event: DomainEventEnvelope<'company.verified'>) { ... }
 
 Rules: emit only **after** the change is saved. Listeners catch their own errors, so a failed notification never fails the business action. Adding an event takes one line in `DomainEvent` and one in `DomainEventPayloads`; the compiler checks both stay in sync.
 
-| Event                                                    | Emitted by           | Typical listeners            |
-| -------------------------------------------------------- | -------------------- | ---------------------------- |
-| `user.registered`                                        | auth                 | audit, (welcome email later) |
-| `user.suspended` / `user.restored`                       | admin                | audit, notifications         |
-| `company.verification_requested`                         | companies            | notifications (admins)       |
-| `company.verified` / `company.rejected`                  | admin                | notifications, audit         |
-| `opportunity.published` / `closed` / `moderated`         | opportunities, admin | audit, recommendations       |
-| `application.submitted` / `status_changed` / `withdrawn` | applications         | notifications                |
-| `report.created` / `report.resolved`                     | reports              | notifications, audit         |
+| Event                                                    | Emitted by    | Typical listeners      |
+| -------------------------------------------------------- | ------------- | ---------------------- |
+| `user.registered`                                        | auth          | (welcome email later)  |
+| `user.suspended` / `user.restored`                       | admin         | audit, auth (sign out) |
+| `company.verification_requested`                         | companies     | notifications (admins) |
+| `company.verified` / `company.rejected`                  | admin         | notifications, audit   |
+| `opportunity.moderated`                                  | opportunities | notifications, audit   |
+| `opportunity.published` / `closed`                       | opportunities | (none yet)             |
+| `application.submitted` / `status_changed` / `withdrawn` | applications  | notifications          |
+| `report.created`                                         | reports       | notifications (admins) |
+| `report.resolved`                                        | reports       | notifications, audit   |
 
 ## Status changes
 

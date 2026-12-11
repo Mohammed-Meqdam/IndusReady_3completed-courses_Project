@@ -138,6 +138,21 @@ export class CompanyOpportunitiesController {
     return this.opportunities.close(user, id);
   }
 
+  @Post(':id/draft')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Move a REJECTED listing back to DRAFT (e.g. after an admin took it down), to fix and publish again',
+  })
+  @ApiEnvelopeResponse(OpportunityResponseDto)
+  @ApiErrorResponses('INVALID_STATUS_TRANSITION', 'NOT_FOUND', 'FORBIDDEN', ...AUTH_ERRORS)
+  revertToDraft(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<OpportunityResponseDto> {
+    return this.opportunities.revertToDraft(user, id);
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a draft (published listings are closed instead)' })

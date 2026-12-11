@@ -206,6 +206,52 @@ describe('OpportunitiesService', () => {
     ).toBeNull();
   });
 
+  describe('moderation (admin)', () => {
+    it('takes a published listing down to REJECTED; the company can revert it to DRAFT', async () => {
+      const { service, emitted } = await setup();
+      const opp = await service.create(OWNER, draft());
+      await service.publish(OWNER, opp.id);
+      emitted.length = 0;
+
+      const down = await service.moderate(ADMIN, opp.id, 'TAKE_DOWN', 'Asks for a fee');
+      expect(down.status).toBe(OpportunityStatus.REJECTED);
+      expect(emitted).toEqual([DomainEvent.OPPORTUNITY_MODERATED]);
+      expect(await code(service.getPublic(opp.id))).toBe('NOT_FOUND');
+
+      expect((await service.revertToDraft(OWNER, opp.id)).status).toBe(OpportunityStatus.DRAFT);
+      expect(await code(service.revertToDraft(OWNER, opp.id))).toBe('INVALID_STATUS_TRANSITION');
+    });
+
+    it('closes a published listing with closedAt set, and refuses drafts', async () => {
+      const { service } = await setup();
+      const opp = await service.create(OWNER, draft());
+      expect(await code(service.moderate(ADMIN, opp.id, 'CLOSE', 'Spam'))).toBe(
+        'INVALID_STATUS_TRANSITION',
+      );
+      await service.publish(OWNER, opp.id);
+      const closed = await service.moderate(ADMIN, opp.id, 'CLOSE', 'Duplicate listing');
+      expect(closed.status).toBe(OpportunityStatus.CLOSED);
+      expect(closed.closedAt).not.toBeNull();
+      expect(await code(service.moderate(ADMIN, 'missing', 'CLOSE', 'Spam'))).toBe('NOT_FOUND');
+    });
+
+    it('lists listings in any status for admins and counts open ones', async () => {
+      const { service } = await setup();
+      const a = await service.create(OWNER, draft({ title: 'Alpha' }));
+      await service.create(OTHER_COMPANY, draft({ title: 'Beta' }));
+      await service.publish(OWNER, a.id);
+      const all = await service.adminList({}, 1, 20, { field: 'title', direction: 'asc' });
+      expect(all.items.map((o) => o.title)).toEqual(['Alpha', 'Beta']);
+      const drafts = await service.adminList({ status: OpportunityStatus.DRAFT }, 1, 20, {
+        field: 'createdAt',
+        direction: 'desc',
+      });
+      expect(drafts.items.map((o) => o.title)).toEqual(['Beta']);
+      expect(await service.countOpen()).toBe(1);
+      expect((await service.adminGet(a.id)).id).toBe(a.id);
+    });
+  });
+
   describe('search', () => {
     async function withListings() {
       const ctx = await setup();

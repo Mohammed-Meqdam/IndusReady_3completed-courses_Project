@@ -30,6 +30,8 @@ Both have the platform role `COMPANY`. Registration creates the company with its
 | `PENDING_VERIFICATION` | Reserved for future email verification (not used in the MVP) |
 | `SUSPENDED`            | Blocked by an admin; cannot use any authenticated function   |
 
+Only admins change it: `ACTIVE` ↔ `SUSPENDED` (BR-08). Admin accounts can't be suspended. Suspending also revokes every refresh session, so the user is signed out everywhere.
+
 ## Company verification status
 
 `PENDING`, `APPROVED`, `REJECTED`. A company must be `APPROVED` to publish live opportunities.
@@ -51,7 +53,8 @@ Allowed transitions (source of truth: `src/shared/constants/transitions.ts`):
 | `PENDING`   | `PUBLISHED` | Admin          |                                                          |
 | `PENDING`   | `REJECTED`  | Admin          |                                                          |
 | `PENDING`   | `DRAFT`     | Company        | Withdraw to edit                                         |
-| `PUBLISHED` | `CLOSED`    | Company, Admin | Admin = moderation                                       |
+| `PUBLISHED` | `CLOSED`    | Company, Admin | Admin = moderation "close" (final)                       |
+| `PUBLISHED` | `REJECTED`  | Admin          | Moderation "take down": hidden, the company can fix it   |
 | `REJECTED`  | `DRAFT`     | Company        | Fix and resubmit                                         |
 | `CLOSED`    | (final)     |                |                                                          |
 
@@ -95,8 +98,11 @@ A company cannot skip steps (e.g. `SUBMITTED` → `SELECTED`) and `REJECTED` is 
 | `APPLICATION_WITHDRAWN`                 | company members | A student withdrew                         |
 | `APPLICATION_STATUS_CHANGED`            | the student     | The company moved their application        |
 | `COMPANY_VERIFIED` / `COMPANY_REJECTED` | company members | An admin decided on verification           |
+| `OPPORTUNITY_MODERATED`                 | company members | An admin took down or closed a listing     |
+| `REPORT_CREATED`                        | active admins   | Someone sent a report                      |
+| `REPORT_RESOLVED`                       | the reporter    | An admin made a final decision             |
 
-`entityType` (`APPLICATION`, `OPPORTUNITY`, `COMPANY`) + `entityId` tell the frontend what to open.
+`entityType` (`APPLICATION`, `OPPORTUNITY`, `COMPANY`, `REPORT`) + `entityId` tell the frontend what to open.
 
 ## Recommendations
 
@@ -144,5 +150,16 @@ Admins can read profiles (moderation) but **not** documents. A withdrawn or reje
 | -------------- | -------------------------------------- | ----- |
 | `OPEN`         | `UNDER_REVIEW`, `RESOLVED`, `REJECTED` | Admin |
 | `UNDER_REVIEW` | `RESOLVED`, `REJECTED`                 | Admin |
+
+Report rules (Phase 7, `src/shared/constants/reports.ts`):
+
+- **Target type**: `OPPORTUNITY` (published listings only) or `USER`. Students and company users can report; not themselves.
+- One **pending** (`OPEN` or `UNDER_REVIEW`) report per reporter and target.
+- Reason 10–1000 characters. A final decision (`RESOLVED` = action taken, `REJECTED` = no violation) needs a note of 5–500 characters, shown to the reporter.
+- Admin reasons for suspending, taking down or closing: 5–500 characters.
+
+## Audit target type
+
+`USER`, `COMPANY`, `OPPORTUNITY`, `REPORT`. The audit `action` is the domain event name.
 
 An invalid change returns `422 INVALID_STATUS_TRANSITION`, with the allowed targets in `error.details`.

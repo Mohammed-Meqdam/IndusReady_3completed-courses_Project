@@ -6,6 +6,9 @@ export const NotificationType = {
   APPLICATION_WITHDRAWN: 'APPLICATION_WITHDRAWN',
   COMPANY_VERIFIED: 'COMPANY_VERIFIED',
   COMPANY_REJECTED: 'COMPANY_REJECTED',
+  OPPORTUNITY_MODERATED: 'OPPORTUNITY_MODERATED',
+  REPORT_CREATED: 'REPORT_CREATED',
+  REPORT_RESOLVED: 'REPORT_RESOLVED',
 } as const;
 export type NotificationType = ValueOf<typeof NotificationType>;
 
@@ -14,5 +17,6 @@ export const NotificationEntityType = {
   APPLICATION: 'APPLICATION',
   OPPORTUNITY: 'OPPORTUNITY',
   COMPANY: 'COMPANY',
+  REPORT: 'REPORT',
 } as const;
 export type NotificationEntityType = ValueOf<typeof NotificationEntityType>;
