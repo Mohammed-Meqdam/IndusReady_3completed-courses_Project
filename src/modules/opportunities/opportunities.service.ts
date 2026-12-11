@@ -1,0 +1,278 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PaginatedResult } from '@common/dto';
+import { AppError } from '@common/errors';
+import { assertTransition } from '@common/utils/transition.util';
+import { DomainEventsPublisher } from '@infrastructure/events/domain-events.publisher';
+import { CategoriesService } from '@modules/categories/categories.service';
+import { CompaniesService } from '@modules/companies/companies.service';
+import { CompanyPolicy } from '@modules/companies/policies/company.policy';
+import {
+  CategoryType,
+  CompanyVerificationStatus,
+  OPPORTUNITY_TRANSITIONS,
+  OpportunityStatus,
+  Role,
+} from '@shared/constants';
+import { DomainEvent } from '@shared/events';
+import { AuthUser, SortOption } from '@shared/interfaces';
+import {
+  CreateOpportunityDto,
+  OpportunityResponseDto,
+  OpportunitySummaryDto,
+  UpdateOpportunityDto,
+} from './dto/opportunity.dto';
+import { Opportunity } from './entities/opportunity.entity';
+import { OpportunityPresenter } from './opportunity.presenter';
+import { EDITABLE_STATUSES } from './opportunity.rules';
+import {
+  OPPORTUNITIES_REPOSITORY,
+  type OpportunitiesRepository,
+} from './repositories/opportunities.repository';
+import {
+  SAVED_OPPORTUNITIES_REPOSITORY,
+  type SavedOpportunitiesRepository,
+} from './repositories/saved-opportunities.repository';
+import {
+  OPPORTUNITY_SEARCH,
+  type OpportunitySearch,
+  OpportunitySearchCriteria,
+} from './search/opportunity-search';
+
+@Injectable()
+export class OpportunitiesService {
+  constructor(
+    @Inject(OPPORTUNITIES_REPOSITORY) private readonly opportunities: OpportunitiesRepository,
+    @Inject(SAVED_OPPORTUNITIES_REPOSITORY) private readonly saved: SavedOpportunitiesRepository,
+    @Inject(OPPORTUNITY_SEARCH) private readonly searchPort: OpportunitySearch,
+    private readonly companies: CompaniesService,
+    private readonly categories: CategoriesService,
+    private readonly presenter: OpportunityPresenter,
+    private readonly events: DomainEventsPublisher,
+  ) {}
+
+  // --- Used by other modules (applications, Phase 6) -----------------------------------
+
+  findById(id: string): Promise<Opportunity | null> {
+    return this.opportunities.findById(id);
+  }
+
+  // --- Company: my company's listings (BR-05) --------------------------------------------
+
+  async create(user: AuthUser, dto: CreateOpportunityDto): Promise<OpportunityResponseDto> {
+    const companyId = await this.requireListingManager(user);
+    const isRemote = dto.isRemote ?? false;
+    this.assertFutureDeadline(dto.deadline);
+    this.assertLocation(isRemote, dto.location ?? null);
+    await this.assertCategories(dto.focusDomainId, dto.skillIds);
+
+    // Drafts are allowed for PENDING companies too: they can prepare listings while
+    // waiting for verification, and publish once approved (BR-02 is checked on publish).
+    const created = await this.opportunities.create({
+      companyId,
+      createdByUserId: user.id,
+      title: dto.title,
+      description: dto.description,
+      type: dto.type,
+      status: OpportunityStatus.DRAFT,
+      focusDomainId: dto.focusDomainId ?? null,
+      skillIds: [...new Set(dto.skillIds ?? [])],
+      location: dto.location || null,
+      isRemote,
+      deadline: dto.deadline,
+      publishedAt: null,
+      closedAt: null,
+    });
+    return this.presenter.detail(created);
+  }
+
+  async listMine(
+    user: AuthUser,
+    status: OpportunityStatus | undefined,
+    page: number,
+    limit: number,
+    sort: SortOption<Opportunity>,
+  ): Promise<PaginatedResult<OpportunitySummaryDto>> {
+    const companyId = await this.requireListingManager(user);
+    const result = await this.opportunities.findPageByCompany(companyId, status, {
+      page,
+      limit,
+      sort,
+    });
+    return PaginatedResult.of(
+      await this.presenter.summaries(result.items),
+      result.total,
+      page,
+      limit,
+    );
+  }
+
+  async getMine(user: AuthUser, id: string): Promise<OpportunityResponseDto> {
+    return this.presenter.detail(await this.requireOwnListing(user, id));
+  }
+
+  async updateMine(
+    user: AuthUser,
+    id: string,
+    dto: UpdateOpportunityDto,
+  ): Promise<OpportunityResponseDto> {
+    const opp = await this.requireOwnListing(user, id);
+    if (!EDITABLE_STATUSES.includes(opp.status)) {
+      throw new AppError('BUSINESS_RULE_VIOLATION', `A ${opp.status} listing cannot be edited`);
+    }
+    if (dto.deadline !== undefined) this.assertFutureDeadline(dto.deadline);
+    const isRemote = dto.isRemote ?? opp.isRemote;
+    const location = dto.location === undefined ? opp.location : dto.location || null;
+    this.assertLocation(isRemote, location);
+    await this.assertCategories(dto.focusDomainId, dto.skillIds);
+
+    const patch = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
+    const updated = await this.opportunities.update(id, {
+      ...patch,
+      location,
+      ...(dto.skillIds && { skillIds: [...new Set(dto.skillIds)] }),
+    });
+    return this.presenter.detail(updated!);
+  }
+
+  /** DRAFT -> PUBLISHED. BR-02: only an APPROVED company; the deadline must still be ahead. */
+  async publish(user: AuthUser, id: string): Promise<OpportunityResponseDto> {
+    const opp = await this.requireOwnListing(user, id);
+    assertTransition(
+      OPPORTUNITY_TRANSITIONS,
+      opp.status,
+      OpportunityStatus.PUBLISHED,
+      Role.COMPANY,
+      'Opportunity',
+    );
+    const company = await this.companies.findById(opp.companyId);
+    if (company?.verificationStatus !== CompanyVerificationStatus.APPROVED) {
+      throw new AppError('COMPANY_NOT_APPROVED');
+    }
+    if (opp.deadline <= new Date()) {
+      throw new AppError(
+        'BUSINESS_RULE_VIOLATION',
+        'The deadline has passed; set a new one before publishing',
+      );
+    }
+    const updated = await this.opportunities.update(id, {
+      status: OpportunityStatus.PUBLISHED,
+      publishedAt: new Date(),
+    });
+    await this.events.publish(
+      DomainEvent.OPPORTUNITY_PUBLISHED,
+      { opportunityId: id, companyId: opp.companyId },
+      { actorId: user.id },
+    );
+    return this.presenter.detail(updated!);
+  }
+
+  /** PUBLISHED -> CLOSED (final). Closed listings stay for history and existing applications. */
+  async close(user: AuthUser, id: string): Promise<OpportunityResponseDto> {
+    const opp = await this.requireOwnListing(user, id);
+    assertTransition(
+      OPPORTUNITY_TRANSITIONS,
+      opp.status,
+      OpportunityStatus.CLOSED,
+      Role.COMPANY,
+      'Opportunity',
+    );
+    const updated = await this.opportunities.update(id, {
+      status: OpportunityStatus.CLOSED,
+      closedAt: new Date(),
+    });
+    await this.events.publish(
+      DomainEvent.OPPORTUNITY_CLOSED,
+      { opportunityId: id, companyId: opp.companyId },
+      { actorId: user.id },
+    );
+    return this.presenter.detail(updated!);
+  }
+
+  /** Only drafts: anything that was ever published may have applications, so it is closed instead. */
+  async deleteMine(user: AuthUser, id: string): Promise<void> {
+    const opp = await this.requireOwnListing(user, id);
+    if (opp.status !== OpportunityStatus.DRAFT) {
+      throw new AppError(
+        'BUSINESS_RULE_VIOLATION',
+        'Only drafts can be deleted; close the listing instead',
+      );
+    }
+    await this.opportunities.delete(id);
+    await this.saved.removeAllForOpportunity(id);
+  }
+
+  // --- Public -------------------------------------------------------------------------------
+
+  async search(
+    criteria: Omit<OpportunitySearchCriteria, 'now'>,
+    page: number,
+    limit: number,
+    sort: SortOption<Opportunity>,
+  ): Promise<PaginatedResult<OpportunitySummaryDto>> {
+    const now = new Date();
+    const result = await this.searchPort.search({ ...criteria, now }, { page, limit, sort });
+    return PaginatedResult.of(
+      await this.presenter.summaries(result.items, now),
+      result.total,
+      page,
+      limit,
+    );
+  }
+
+  /** Published listings only (also after the deadline, shown with isOpen=false). */
+  async getPublic(id: string): Promise<OpportunityResponseDto> {
+    const opp = await this.opportunities.findById(id);
+    if (opp?.status !== OpportunityStatus.PUBLISHED) throw AppError.notFound('Opportunity');
+    return this.presenter.detail(opp);
+  }
+
+  // --- Helpers ---------------------------------------------------------------------------------
+
+  /** The caller's company id, if they may manage its listings (OWNER or RECRUITER). */
+  private async requireListingManager(user: AuthUser): Promise<string> {
+    const member = await this.companies.findMembership(user.id);
+    if (!member) throw AppError.notFound('Company');
+    if (!CompanyPolicy.canManageListings(member, member.companyId)) {
+      throw new AppError('FORBIDDEN', 'Your company role cannot manage listings');
+    }
+    return member.companyId;
+  }
+
+  /** BR-05: another company's listing looks like it doesn't exist. */
+  private async requireOwnListing(user: AuthUser, id: string): Promise<Opportunity> {
+    const companyId = await this.requireListingManager(user);
+    const opp = await this.opportunities.findById(id);
+    if (opp?.companyId !== companyId) throw AppError.notFound('Opportunity');
+    return opp;
+  }
+
+  private assertFutureDeadline(deadline: Date): void {
+    if (deadline <= new Date()) {
+      throw new AppError('VALIDATION_FAILED', undefined, [
+        { field: 'deadline', message: 'deadline must be in the future' },
+      ]);
+    }
+  }
+
+  private assertLocation(isRemote: boolean, location: string | null): void {
+    if (!isRemote && !location) {
+      throw new AppError('VALIDATION_FAILED', undefined, [
+        { field: 'location', message: 'location is required unless the listing is remote' },
+      ]);
+    }
+  }
+
+  private async assertCategories(
+    focusDomainId: string | null | undefined,
+    skillIds: string[] | undefined,
+  ) {
+    if (focusDomainId)
+      await this.categories.requireActive(
+        [focusDomainId],
+        CategoryType.FOCUS_DOMAIN,
+        'focusDomainId',
+      );
+    if (skillIds?.length)
+      await this.categories.requireActive(skillIds, CategoryType.SKILL, 'skillIds');
+  }
+}

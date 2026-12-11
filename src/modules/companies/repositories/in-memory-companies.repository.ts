@@ -23,6 +23,11 @@ export class InMemoryCompaniesRepository implements CompaniesRepository {
     return Promise.resolve(this.companies.findById(id));
   }
 
+  findByIds(ids: string[]): Promise<Company[]> {
+    const wanted = new Set(ids);
+    return Promise.resolve(this.companies.findMany((c) => wanted.has(c.id)));
+  }
+
   findPage(filter: CompanyFilter, page: PageRequest<Company>): Promise<PageResult<Company>> {
     const search = filter.search?.toLowerCase();
     return Promise.resolve(

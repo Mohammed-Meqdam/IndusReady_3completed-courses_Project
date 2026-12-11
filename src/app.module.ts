@@ -20,6 +20,7 @@ import { AccountActiveGuard } from './modules/auth/guards/account-active.guard';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { OpportunitiesModule } from './modules/opportunities/opportunities.module';
 import { StudentsModule } from './modules/students/students.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
@@ -73,6 +74,7 @@ import { HealthModule } from './modules/health/health.module';
     StudentsModule,
     CompaniesModule,
     DocumentsModule,
+    OpportunitiesModule,
   ],
   providers: [
     // Global guards run in THIS order (secure by default; opt out with @Public()):

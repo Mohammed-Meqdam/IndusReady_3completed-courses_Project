@@ -83,6 +83,10 @@ export class CompaniesService {
     return this.companies.findById(id);
   }
 
+  findByIds(ids: string[]): Promise<Company[]> {
+    return ids.length ? this.companies.findByIds([...new Set(ids)]) : Promise.resolve([]);
+  }
+
   /** The company membership of a user, or null if the user isn't a company representative. */
   findMembership(userId: string): Promise<CompanyMember | null> {
     return this.companies.findMembershipByUserId(userId);
