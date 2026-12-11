@@ -9,6 +9,7 @@ import type { SavedOpportunity } from '@modules/opportunities/entities/saved-opp
 import type { ApplicationStatusChange } from '@modules/applications/entities/application-status-change.entity';
 import type { Application } from '@modules/applications/entities/application.entity';
 import type { Notification } from '@modules/notifications/entities/notification.entity';
+import type { Report } from '@modules/reports/entities/report.entity';
 import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
 import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
@@ -25,6 +26,7 @@ import {
   SEED_APPLICATIONS,
   SEED_APPLICATION_STATUS_CHANGES,
   SEED_NOTIFICATIONS,
+  SEED_REPORTS,
   buildSeedUsers,
   DEMO_PASSWORD,
   SEED_CATEGORIES,
@@ -110,6 +112,8 @@ export class SeedService implements OnApplicationBootstrap {
     SEED_APPLICATION_STATUS_CHANGES.forEach((h) => history.insert(h));
     const notifications = this.db.table<Notification>(Tables.NOTIFICATIONS);
     SEED_NOTIFICATIONS.forEach((n) => notifications.insert(n));
+    const reports = this.db.table<Report>(Tables.REPORTS);
+    SEED_REPORTS.forEach((r) => reports.insert(r));
 
     this.logger.log(
       `Seeded demo data: ${users.count()} users, ${companies.count()} companies, ` +

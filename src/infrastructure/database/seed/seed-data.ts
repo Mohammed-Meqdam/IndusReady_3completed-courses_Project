@@ -6,6 +6,7 @@ import type { SavedOpportunity } from '@modules/opportunities/entities/saved-opp
 import type { ApplicationStatusChange } from '@modules/applications/entities/application-status-change.entity';
 import type { Application } from '@modules/applications/entities/application.entity';
 import type { Notification } from '@modules/notifications/entities/notification.entity';
+import type { Report } from '@modules/reports/entities/report.entity';
 import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
 import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
@@ -21,6 +22,8 @@ import {
   OpportunityStatus,
   OpportunityType,
   ProfileVisibility,
+  ReportStatus,
+  ReportTargetType,
   Role,
 } from '@shared/constants';
 import { CreateInput } from '@shared/interfaces';
@@ -51,6 +54,7 @@ export const SeedIds = {
   oppPendingCompanyDraft: '00000000-0000-4000-8000-000000000046',
   applicationAmina: '00000000-0000-4000-8000-000000000051',
   documentAminaCv: '00000000-0000-4000-8000-000000000061',
+  reportOpen: '00000000-0000-4000-8000-000000000071',
 } as const;
 
 /** Fixed category IDs referenced by other seed rows. */
@@ -451,5 +455,20 @@ export const SEED_NOTIFICATIONS: CreateInput<Notification>[] = [
     entityType: NotificationEntityType.APPLICATION,
     entityId: SeedIds.applicationAmina,
     readAt: null,
+  },
+];
+
+/** One report waiting in the admin queue. */
+export const SEED_REPORTS: CreateInput<Report>[] = [
+  {
+    id: SeedIds.reportOpen,
+    reporterUserId: SeedIds.studentUser2,
+    targetType: ReportTargetType.OPPORTUNITY,
+    targetId: SeedIds.oppPublished2,
+    reason: 'The listing says applicants must pay a training fee before starting.',
+    status: ReportStatus.OPEN,
+    handledByUserId: null,
+    resolutionNote: null,
+    resolvedAt: null,
   },
 ];
