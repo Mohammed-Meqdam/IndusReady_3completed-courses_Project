@@ -55,3 +55,20 @@ export const ReportStatus = {
   REJECTED: 'REJECTED',
 } as const;
 export type ReportStatus = ValueOf<typeof ReportStatus>;
+
+/** Admin-managed reference lists (industries, focus domains, skills). */
+export const CategoryType = {
+  INDUSTRY: 'INDUSTRY',
+  FOCUS_DOMAIN: 'FOCUS_DOMAIN',
+  SKILL: 'SKILL',
+} as const;
+export type CategoryType = ValueOf<typeof CategoryType>;
+
+/** BR-07: who (besides the student) may see a student's profile and documents. */
+export const ProfileVisibility = {
+  /** Only companies the student applied to (Phase 6). Default. */
+  PRIVATE: 'PRIVATE',
+  /** Also any APPROVED company. */
+  VERIFIED_COMPANIES: 'VERIFIED_COMPANIES',
+} as const;
+export type ProfileVisibility = ValueOf<typeof ProfileVisibility>;
