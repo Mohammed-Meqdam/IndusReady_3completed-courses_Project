@@ -22,27 +22,36 @@ Email (unique, case-insensitive; the backend stores it lower-cased, max 254 char
 
 ### StudentProfile
 
-One per student user (**unique `user_id`**). Name, headline, bio, focus domain, location, graduation year, profile visibility, institution (see proposal). _(to detail)_
+One per student user (**unique `user_id`**). `first_name`, `last_name` (≤100), `headline` (≤150, nullable), `bio` (≤2000, nullable), `focus_domain_id` (FK Category of type FOCUS_DOMAIN, nullable), `location` (≤100, nullable), `graduation_year` (nullable), `linkedin_url`, `portfolio_url` (≤255, nullable), `profile_visibility` (`PRIVATE` | `VERIFIED_COMPANIES`, default `PRIVATE`), `institution_id` (see proposal).
 
 ### Skill
 
-Name (unique). Managed as a category. _(to detail)_
+**No separate table needed:** skills are Category rows of type `SKILL`.
 
 ### StudentSkill
 
-Student ↔ skill (unique pair), optional level. _(to detail)_
+`student_user_id`, `skill_id` (FK Category of type SKILL). **Unique (`student_user_id`, `skill_id`)**. No level for now.
 
 ### Document
 
-Owner (student), type, original file name, **stored path/key (up to 500 chars)**, MIME type, size in bytes, visibility. _(to detail)_
+`student_user_id`, `type` (`CV` | `CERTIFICATE` | `SUPPORTING` | `PROFILE_PHOTO`), `original_name` (≤255, display only), `mime_type` (≤100), `size_bytes` (integer), **`storage_key` (up to 500 chars)**, `created_at`, `updated_at`. Index on `student_user_id`. No visibility column: access follows the student's `profile_visibility` and applications. Deleting a document must not cascade into applications that used it as their CV (Phase 6 will reference it; we'll agree on `SET NULL` or soft delete then).
 
 ### Achievement
 
-Student, title, description, date, optional linked document. _(to detail)_
+`student_user_id`, `title` (≤150), `issuer` (≤150, nullable), `description` (≤1000, nullable), `achieved_on` (**DATE**, not timestamp). Index on `student_user_id`. Linked document: not used yet.
 
 ### Company
 
-Representative user (**unique `owner_user_id`**: one company per representative account for now), name, industry, description, website, location, verification status, rejection reason, verified at/by. _(to detail)_
+`name` (≤150), `industry_id` (FK Category of type INDUSTRY, nullable), `description` (≤2000), `website`, `location`, `verification_status`, `rejection_reason` (≤500), `verified_at`, `verified_by_user_id` (admin; set on approve **and** reject). **No owner column**: who acts for the company is in CompanyMember (ADR 0004). _(to detail)_
+
+### CompanyMember (new, ADR 0004)
+
+Links a COMPANY-role user to the company they represent: `id`, `company_id`, `user_id`, `role` (`OWNER` | `RECRUITER`), `created_at`, `updated_at`.
+
+- **Unique (`company_id`, `user_id`).**
+- **Unique `user_id`** for now (a user represents at most one company; this may be relaxed later).
+- Index on `company_id`.
+- Every company has at least one `OWNER` (enforced by the backend).
 
 ### Opportunity
 
@@ -70,7 +79,7 @@ Actor, action, target type, target id, metadata (JSON), timestamp. Append-only. 
 
 ### Category
 
-Type (industry / focus domain / skill), name, unique (type, name). _(to detail)_
+`type` (`INDUSTRY` | `FOCUS_DOMAIN` | `SKILL`), `name` (≤100), `slug` (≤100), `is_active` (default true). **Unique (`type`, `slug`)**. Never deleted (referenced by profiles, companies, skills).
 
 ### RefreshSession (new, Phase 3)
 

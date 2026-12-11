@@ -13,13 +13,22 @@
 | `COMPANY` | Company representative publishing opportunities               |
 | `ADMIN`   | Platform administrator (never created by public registration) |
 
+## Company member role (ADR 0004)
+
+| Value       | Can do                                                               |
+| ----------- | -------------------------------------------------------------------- |
+| `OWNER`     | Edit the company profile, request verification, manage members later |
+| `RECRUITER` | Manage listings and applicants                                       |
+
+Both have the platform role `COMPANY`. Registration creates the company with its registrant as `OWNER`.
+
 ## Account status
 
-| Value                  | Meaning                                                    |
-| ---------------------- | ---------------------------------------------------------- |
-| `ACTIVE`               | Can use the platform                                       |
-| `PENDING_VERIFICATION` | Registered, waiting for a verification step                |
-| `SUSPENDED`            | Blocked by an admin; cannot use any authenticated function |
+| Value                  | Meaning                                                      |
+| ---------------------- | ------------------------------------------------------------ |
+| `ACTIVE`               | Can use the platform                                         |
+| `PENDING_VERIFICATION` | Reserved for future email verification (not used in the MVP) |
+| `SUSPENDED`            | Blocked by an admin; cannot use any authenticated function   |
 
 ## Company verification status
 
@@ -77,6 +86,28 @@ A company cannot skip steps (e.g. `SUBMITTED` → `SELECTED`) and `REJECTED` is 
 ## Document type
 
 `CV`, `CERTIFICATE`, `SUPPORTING`, `PROFILE_PHOTO`
+
+Allowed file types (source of truth: `src/shared/constants/documents.ts`). At most **20 documents** per student.
+
+| Type            | MIME types                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `CV`            | `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`                            |
+| `CERTIFICATE`   | `application/pdf`, `image/png`, `image/jpeg`                                                                            |
+| `SUPPORTING`    | `application/pdf`, `image/png`, `image/jpeg`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document` |
+| `PROFILE_PHOTO` | `image/png`, `image/jpeg`, `image/webp`                                                                                 |
+
+## Profile visibility (BR-07)
+
+| Value                | Who besides the student sees the profile and documents          |
+| -------------------- | --------------------------------------------------------------- |
+| `PRIVATE` (default)  | Only `APPROVED` companies the student applied to (from Phase 6) |
+| `VERIFIED_COMPANIES` | Every `APPROVED` company                                        |
+
+Admins can read profiles (moderation) but **not** documents.
+
+## Category type
+
+`INDUSTRY` (companies), `FOCUS_DOMAIN` (students, later listings), `SKILL` (student skills). Categories are never deleted, only deactivated (`isActive: false`).
 
 ## Report status
 

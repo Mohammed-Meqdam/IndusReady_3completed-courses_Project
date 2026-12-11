@@ -38,11 +38,27 @@
 **Backend gives**
 
 - [x] Auth endpoints + token/refresh-cookie flow documented in `docs/api-conventions.md`: for frontend
-- [x] `RefreshSession` entity + unique rules (StudentProfile.user_id, Company.owner_user_id): for database
+- [x] `RefreshSession` entity + unique rule StudentProfile.user_id; Company ownership moved to `CompanyMember` (ADR 0004): for database
 
 **Backend needs**
 
-- [ ] Frontend: confirm the frontend and API share a site in deployment (otherwise `AUTH_COOKIE_SAMESITE=none` + HTTPS)
-- [ ] Scrum coordinator: is email verification required before using the platform? (Not built; accounts start `ACTIVE`.)
+- [x] Frontend and API share a site (same domain or subdomains): **decided**. Keep `AUTH_COOKIE_SAMESITE=strict`.
+- [x] Email verification: **not in the MVP (decided)**. New accounts are `ACTIVE`; `PENDING_VERIFICATION` stays in the enum for later.
+- [x] Several representatives per company: **decided**. CompanyMember with `OWNER`/`RECRUITER` (ADR 0004); registration still creates one owner.
+
+## Profiles, companies, documents, categories (Phase 4)
+
+**Backend gives**
+
+- [x] Endpoint map, "404 means not yours" rule and upload rules in `docs/api-conventions.md`: for frontend
+- [x] `register/company` now takes `industryId` (a category id) instead of free-text `industry`: for frontend
+- [x] Category type, profile visibility and allowed file types in `docs/shared-values.md`: for frontend + database
+- [x] Detailed StudentProfile, StudentSkill, Document, Achievement, Company, Category fields in `docs/db-requirements.md`: for database
+
+**Backend needs**
+
+- [ ] Scrum coordinator: should admins be able to open student documents (moderation)? **Default: no** (least privilege).
+- [ ] Scrum coordinator: may an APPROVED company rename itself? **Default: no**, the verified name is locked; an admin would handle it.
+- [ ] Database: confirm Skill as a Category row (no separate Skill table).
 
 _Later sprints are added as phases start._
