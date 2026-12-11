@@ -61,4 +61,17 @@
 - [ ] Scrum coordinator: may an APPROVED company rename itself? **Default: no**, the verified name is locked; an admin would handle it.
 - [ ] Database: confirm Skill as a Category row (no separate Skill table).
 
+## Opportunities (Phase 5)
+
+**Backend gives**
+
+- [x] Search, company listing management and saved listings in `docs/api-conventions.md`; `isOpen` tells the UI when "Apply" is possible: for frontend
+- [x] Listing rules and limits in `docs/shared-values.md`: for frontend + database
+- [x] Opportunity fields, OpportunitySkill join table, SavedOpportunity unique rule and search indexes in `docs/db-requirements.md`: for database
+
+**Backend needs**
+
+- [ ] Scrum coordinator: still open from Phase 2: must admins pre-approve listings? **Default: no**, approved companies publish directly.
+- [ ] Database: full-text search choice (e.g. PostgreSQL `tsvector` on title + description) for the `OpportunitySearch` implementation in Phase 8.
+
 _Later sprints are added as phases start._

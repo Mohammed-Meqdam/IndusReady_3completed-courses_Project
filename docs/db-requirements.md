@@ -55,7 +55,9 @@ Links a COMPANY-role user to the company they represent: `id`, `company_id`, `us
 
 ### Opportunity
 
-Company, title, description, type, status, focus domain, location, remote flag, deadline, required skills/tags. **Indexes** on status, type, deadline, location and a text search on title/description. _(to detail)_
+`company_id`, `created_by_user_id` (the company member who created it), `title` (≤150), `description` (≤5000), `type`, `status`, `focus_domain_id` (FK Category of type FOCUS_DOMAIN, nullable), `location` (≤100, nullable; required unless remote), `is_remote`, `deadline` (timestamp with time zone), `published_at`, `closed_at` (nullable). **Indexes** on (`status`, `deadline`), `type`, `company_id`, `focus_domain_id`, `location`, and a **text search** on title + description (+ location).
+
+Skills: a join table **OpportunitySkill** (`opportunity_id`, `skill_id` → Category of type SKILL, unique pair, index on `skill_id`). The backend treats them as a list `skillIds` (max 15).
 
 ### Application
 
@@ -63,7 +65,7 @@ Student, opportunity, status, cover letter, CV document used, status history. **
 
 ### SavedOpportunity
 
-Student ↔ opportunity (unique pair). _(to detail)_
+`student_user_id`, `opportunity_id`, `created_at` (= saved at). **Unique (`student_user_id`, `opportunity_id`)**, index on (`student_user_id`, `created_at`).
 
 ### Notification
 
