@@ -1,0 +1,114 @@
+# IndusReady: Backend API
+
+IndusReady is an internship and career-readiness platform. **Students** build professional profiles and apply to internships and entry-level jobs, **companies** publish opportunities and manage applicants, and **administrators** verify companies and moderate the platform.
+
+This repository is the **backend**: a REST API (`/api/v1`) built with NestJS and TypeScript, designed as a modular monolith so it can grow from a university project to multi-university use.
+
+> **Status:** environment set up. The database is **not connected yet**; features use in-memory repositories until the database teammate delivers the schema. See [`docs/handoff-checklist.md`](docs/) and [`BACKEND_MASTER_PROMPT.md`](BACKEND_MASTER_PROMPT.md) for the roadmap.
+
+## Requirements
+
+- **Node.js 24 LTS** (see `.nvmrc`; with nvm-windows: `nvm install 24` then `nvm use 24`)
+- **npm** 10+
+- Git
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
+```
+
+Then open `.env` and set real values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (they must differ). Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Start the API in watch mode:
+
+```bash
+npm run start:dev
+```
+
+The app checks every environment variable at startup and **refuses to start** if one is missing or invalid. The error lists each problem.
+
+## URLs (local)
+
+| What                                      | URL                                 |
+| ----------------------------------------- | ----------------------------------- |
+| Health check                              | http://localhost:3000/api/v1/health |
+| Swagger / OpenAPI docs (the API contract) | http://localhost:3000/api/docs      |
+
+## Scripts
+
+| Script               | What it does                                               |
+| -------------------- | ---------------------------------------------------------- |
+| `npm run start:dev`  | Start with auto-reload                                     |
+| `npm run start:prod` | Run the compiled build (`dist/`)                           |
+| `npm run build`      | Compile TypeScript to `dist/`                              |
+| `npm run lint`       | ESLint with auto-fix (`lint:check` = no fixes, used in CI) |
+| `npm run format`     | Prettier on `src/` and `test/`                             |
+| `npm test`           | Unit tests (`*.spec.ts` next to the code)                  |
+| `npm run test:watch` | Unit tests in watch mode                                   |
+| `npm run test:cov`   | Unit tests with a coverage report in `coverage/`           |
+| `npm run test:e2e`   | End-to-end tests (`test/e2e/*.e2e-spec.ts`)                |
+
+Git hooks (Husky) run ESLint and Prettier on staged files before each commit, and check that commit messages follow [Conventional Commits](CONTRIBUTING.md).
+
+## Environment variables
+
+All variables are documented in [`.env.example`](.env.example) and validated in [`src/config/env.validation.ts`](src/config/env.validation.ts).
+
+| Group         | Variables                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| App           | `NODE_ENV`, `PORT`, `API_PREFIX`, `API_VERSION`, `CORS_ORIGINS`, `LOG_LEVEL`                 |
+| Auth          | `JWT_ACCESS_SECRET`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN` |
+| Data          | `DATA_SOURCE` (`memory` now, `prisma` later), `DATABASE_URL`                                 |
+| Storage       | `STORAGE_DRIVER`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`                                              |
+| Mail          | `MAIL_DRIVER`                                                                                |
+| Rate limiting | `THROTTLE_TTL` (seconds), `THROTTLE_LIMIT`                                                   |
+
+## Main dependencies
+
+| Package                                                       | Purpose                                                                      |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `@nestjs/config`, `joi`                                       | Typed config and environment validation at startup                           |
+| `@nestjs/swagger`                                             | OpenAPI docs at `/api/docs` (the API contract for the frontend)              |
+| `@nestjs/jwt`, `@nestjs/passport`, `passport`, `passport-jwt` | JWT authentication                                                           |
+| `argon2`                                                      | Password hashing                                                             |
+| `@nestjs/throttler`                                           | Rate limiting                                                                |
+| `@nestjs/event-emitter`                                       | Domain events (notifications, audit log)                                     |
+| `@nestjs/terminus`                                            | `/health` endpoint                                                           |
+| `class-validator`, `class-transformer`                        | Request validation through DTOs                                              |
+| `helmet`, `cookie-parser`                                     | Security headers; refresh-token cookie                                       |
+| `nestjs-pino`, `pino-http` (+ `pino-pretty` in dev)           | Structured logging with a request id                                         |
+| `file-type`                                                   | Checks the real type of uploaded files (magic bytes), not just the extension |
+
+Dev tooling: Jest + Supertest (tests), ESLint (typescript-eslint) + Prettier, Husky + lint-staged + commitlint.
+
+## Folder overview
+
+```
+src/
+  main.ts              # bootstrap (logger, Swagger)
+  app.setup.ts         # global HTTP setup shared with e2e tests (prefix, versioning, helmet, CORS, validation)
+  app.module.ts        # root module: config, logger, throttler, events, feature modules
+  config/              # typed configuration + env validation
+  common/              # decorators, guards, filters, interceptors, pipes, DTOs, error codes, utils
+  shared/              # constants (roles, statuses, transitions), domain events, base interfaces
+  infrastructure/      # database, storage, mail, logger adapters (swappable drivers)
+  modules/             # one folder per feature (auth, users, students, companies, opportunities, ...)
+test/e2e/              # end-to-end tests
+docs/                  # team documents: architecture, API conventions, shared values, DB requirements, ADRs
+uploads/               # local file storage (git-ignored)
+```
+
+## Team documents
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): branches, commits, pull requests
+- [docs/architecture.md](docs/architecture.md): modules, layers, events
+- [docs/api-conventions.md](docs/api-conventions.md): for the **frontend**
+- [docs/shared-values.md](docs/shared-values.md): for the **frontend and database**
+- [docs/db-requirements.md](docs/db-requirements.md): for the **database**
+- [docs/decisions/](docs/decisions/): architecture decision records

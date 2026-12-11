@@ -1,0 +1,46 @@
+# CLAUDE.md: guide for Claude Code sessions
+
+IndusReady backend: internship/career-readiness platform API (students, companies, admins).
+Full roadmap and rules: `BACKEND_MASTER_PROMPT.md` (Phases 0–8). NestJS-specific notes: @AGENTS.md
+
+## Current state
+
+- Environment set up (Phase 1 done). **Next: Phase 2 (core foundation).**
+- **Database not connected yet.** Build every module against a repository _interface_ with an
+  in-memory implementation. Do not install Prisma or a DB driver until Phase 8. The DB schema is
+  owned by the database teammate; never invent the final schema.
+
+## Stack
+
+Node 24 LTS · TypeScript strict · NestJS 12 (CommonJS build; Nest packages load via `require(esm)`)
+· Jest + Supertest · ESLint (typescript-eslint) + Prettier · npm.
+
+## Commands
+
+```
+npm run start:dev    npm run build    npm run lint    npm test    npm run test:e2e
+```
+
+Run lint, build, unit and e2e tests before declaring work done.
+
+## Architecture rules
+
+- Modular monolith: one folder per feature in `src/modules/<name>`.
+- Layering: **controller → service → repository interface (injection token)**.
+  Controllers are thin (HTTP + DTO + Swagger only). Services hold business rules and never touch
+  Prisma/HTTP. Repository implementations: `in-memory-*.repository.ts` now, Prisma later.
+- Modules talk only through exported services or domain events (`@nestjs/event-emitter`);
+  never import another module's repository.
+- Roles/statuses/transitions live only in `src/shared/constants` (documented in `docs/shared-values.md`).
+- Global HTTP setup lives in `src/app.setup.ts` (used by `main.ts` and e2e tests). Keep them in sync there.
+- Path aliases: `@common/*`, `@config/*`, `@shared/*`, `@infrastructure/*`, `@modules/*`.
+- Read config via `ConfigService<AppConfig, true>` (`src/config/configuration.ts`), not `process.env`.
+  New env vars: add to `.env.example`, `env.validation.ts`, `configuration.ts`, `test/e2e/setup-env.ts` if required.
+
+## Conventions
+
+- API under `/api/v1`, plural kebab-case resources, success/error envelopes per `docs/api-conventions.md`.
+- Every endpoint fully documented with Swagger decorators (it is the frontend's contract).
+- No `any` without a comment explaining why. Comments explain _why_, not _what_.
+- Conventional Commits; never commit `.env`; synthetic data only.
+- Update `docs/` when a shared value, endpoint or DB requirement changes.
