@@ -46,8 +46,9 @@ export interface DomainEventPayloads {
   'user.restored': { userId: string };
 
   'company.verification_requested': { companyId: string };
-  'company.verified': { companyId: string; ownerUserId: string };
-  'company.rejected': { companyId: string; ownerUserId: string; reason: string };
+  // Listeners notify the company's members (look them up by companyId).
+  'company.verified': { companyId: string };
+  'company.rejected': { companyId: string; reason: string };
 
   'opportunity.published': { opportunityId: string; companyId: string };
   'opportunity.closed': { opportunityId: string; companyId: string };

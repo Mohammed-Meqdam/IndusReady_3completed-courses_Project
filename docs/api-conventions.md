@@ -101,16 +101,16 @@ When the backend runs with `DATA_SOURCE=memory`, it loads synthetic demo account
 
 ## Authentication
 
-Every endpoint requires a logged-in user **unless Swagger shows no lock icon** (public endpoints: register, login, refresh, logout, health and, later, public listings).
+Every endpoint requires a logged-in user **unless Swagger shows no lock icon** (public endpoints: register, login, refresh, logout, health, categories (read), public company pages and, later, public listings).
 
-| Endpoint                      | Body                                                               | Result                                                             |
-| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `POST /auth/register/student` | `{ email, password, firstName, lastName }`                         | 201 + login result                                                 |
-| `POST /auth/register/company` | `{ email, password, companyName, industry?, website?, location? }` | 201 + login result. The company starts with verification `PENDING` |
-| `POST /auth/login`            | `{ email, password }`                                              | 200 + login result                                                 |
-| `POST /auth/refresh`          | (none; uses the cookie)                                            | 200 + login result with a **new** cookie                           |
-| `POST /auth/logout`           | (none; uses the cookie)                                            | 204, cookie cleared                                                |
-| `GET /auth/me`                | (none)                                                             | 200 + the account                                                  |
+| Endpoint                      | Body                                                                 | Result                                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/register/student` | `{ email, password, firstName, lastName }`                           | 201 + login result                                                                                                                                     |
+| `POST /auth/register/company` | `{ email, password, companyName, industryId?, website?, location? }` | 201 + login result. The company starts with verification `PENDING`. `industryId` is the id of an `INDUSTRY` category (`GET /categories?type=INDUSTRY`) |
+| `POST /auth/login`            | `{ email, password }`                                                | 200 + login result                                                                                                                                     |
+| `POST /auth/refresh`          | (none; uses the cookie)                                              | 200 + login result with a **new** cookie                                                                                                               |
+| `POST /auth/logout`           | (none; uses the cookie)                                              | 204, cookie cleared                                                                                                                                    |
+| `GET /auth/me`                | (none)                                                               | 200 + the account                                                                                                                                      |
 
 **Login result** (`data`):
 
@@ -130,8 +130,8 @@ Every endpoint requires a logged-in user **unless Swagger shows no lock icon** (
 }
 ```
 
-- **Access token** (15 min): keep it **in memory** (a variable or store), not in localStorage. Send it as `Authorization: Bearer <token>`. Use `user.role` to choose the dashboard.
-- **Refresh token** (7 days): the server sets it as an **httpOnly cookie** (`refresh_token`, path `/api/v1/auth`). JavaScript can't read it, and it's sent only to the auth endpoints. Every fetch to `/auth/*` must include credentials: `fetch(url, { credentials: 'include' })` or axios `withCredentials: true`.
+- **Access token** (15 min): the frontend keeps it **in memory only** (a variable or state store), never in localStorage, sessionStorage or a cookie. Anything JavaScript can persist, an XSS attack can steal. Send it as `Authorization: Bearer <token>`. Use `user.role` to choose the dashboard.
+- **Refresh token** (7 days): the server sets it as an **httpOnly cookie** (`refresh_token`, path `/api/v1/auth`). JavaScript can't read it, and it's sent only to the auth endpoints. The frontend sends **every** API request with `credentials: 'include'` (axios: `withCredentials: true`). This is required for the refresh cookie on `/auth/*` and harmless elsewhere; one rule is simpler than remembering which calls need it.
 - **When a request returns 401** (`TOKEN_INVALID` or `UNAUTHENTICATED`), call `POST /auth/refresh` once, then retry the request. If refresh also returns 401, send the user to the login page.
 - **Refresh only once at a time.** Each refresh rotates the cookie, and presenting an already-used refresh token is treated as theft, which logs that session out. If several requests fail at the same moment, share one refresh call between them ("single-flight").
 - **On page load,** call `POST /auth/refresh` to restore the session from the cookie, since the access token lived only in memory.
@@ -140,13 +140,53 @@ Every endpoint requires a logged-in user **unless Swagger shows no lock icon** (
 - **Password rules:** 8–128 characters, at least one letter and one digit. Emails are case-insensitive.
 - **Rate limits:** register, login and refresh allow 10 requests per minute per client. Everything else allows 100 per minute. Above the limit you get `429 RATE_LIMITED`.
 - **Admin accounts** can't be registered. Use the seeded admin in development.
-- Your dev origin must be listed in the backend's `CORS_ORIGINS` (default `http://localhost:5173`). With the default `AUTH_COOKIE_SAMESITE=strict`, the frontend and API must be on the same site (`localhost` with any port works).
+- Your dev origin must be listed in the backend's `CORS_ORIGINS` (default `http://localhost:5173`). **Decided:** the frontend and API run on the same site (same domain or subdomains, e.g. `app.example.org` + `api.example.org`), so the cookie stays `SameSite=Strict`. Locally, `localhost` with any port counts as the same site.
+
+## "Not found" also means "not yours"
+
+When you ask for something that exists but you may not see (another student's document, a profile the student doesn't share with your company, an unapproved company's public page), the answer is **`404 NOT_FOUND`**, not 403. This way nobody can find out which ids exist. `403` is used only when your **role** can never use the endpoint (`ROLE_NOT_ALLOWED`) or when you are a company member without the needed company role (`FORBIDDEN`).
+
+## Profiles, companies, documents, categories (Phase 4)
+
+Full request/response schemas are in Swagger; this is the map.
+
+| Endpoint                                                                           | Who                                 | Notes                                                                                                                         |
+| ---------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /categories?type=&search=`                                                    | everyone                            | Active categories, paginated. `type`: `INDUSTRY`, `FOCUS_DOMAIN`, `SKILL`                                                     |
+| `GET /categories/:id`                                                              | everyone                            |                                                                                                                               |
+| `POST /categories`, `PATCH /categories/:id`                                        | admin                               | No delete: set `isActive: false` instead (existing data keeps its reference)                                                  |
+| `GET /students/me/profile`, `PATCH /students/me/profile`                           | student                             | PATCH: omit a field to keep it, `null` to clear it. `profileVisibility`: `PRIVATE` (default) or `VERIFIED_COMPANIES`          |
+| `PUT /students/me/skills`                                                          | student                             | `{ skillIds: [...] }` replaces the whole list (SKILL category ids)                                                            |
+| `GET/POST /students/me/achievements`, `PATCH/DELETE /students/me/achievements/:id` | student                             | Max 50; `achievedOn` is `YYYY-MM-DD`, not in the future                                                                       |
+| `GET /students/:userId/profile`                                                    | company, admin                      | Company: only if APPROVED and the student shares the profile (visibility or an application to that company); otherwise 404    |
+| `GET /companies/me`                                                                | company                             | My company, its verification status and `myRole` (`OWNER`/`RECRUITER`)                                                        |
+| `PATCH /companies/me`                                                              | company owner                       | The name is locked once `APPROVED` (`422 BUSINESS_RULE_VIOLATION`)                                                            |
+| `POST /companies/me/verification-request`                                          | company owner                       | Only after a rejection (`REJECTED` → `PENDING`); new companies are already `PENDING`                                          |
+| `GET /companies/:id`                                                               | everyone                            | `APPROVED` companies only                                                                                                     |
+| `GET /admin/companies?verificationStatus=&search=&sort=`                           | admin                               | Verification queue: `?verificationStatus=PENDING` (oldest first by default). `sort`: `name` or `createdAt`                    |
+| `GET /admin/companies/:id`                                                         | admin                               | Includes members                                                                                                              |
+| `POST /admin/companies/:id/verification`                                           | admin                               | `{ decision: "APPROVED" \| "REJECTED", reason? }`; `reason` (5–500 chars) is required when rejecting and shown to the company |
+| `POST /documents`                                                                  | student                             | Upload, see below                                                                                                             |
+| `GET /documents/me`                                                                | student                             | My documents, newest first                                                                                                    |
+| `GET /documents/:id/download`                                                      | owner, approved company with access | The raw file (not JSON), `Content-Disposition: attachment`                                                                    |
+| `PUT /documents/:id/file`                                                          | owner                               | Replace the file; id and type stay the same                                                                                   |
+| `DELETE /documents/:id`                                                            | owner                               | 204                                                                                                                           |
 
 ## File uploads
 
-- `multipart/form-data`, field name documented per endpoint in Swagger.
-- Maximum **5 MB**. Allowed types are checked by the file's real content, not only its extension (details per document type in Phase 4).
-- Files are never public URLs. Download them through authenticated endpoints.
+- `multipart/form-data` with the file in the field **`file`**. For `POST /documents` also send the text field **`type`**.
+- Maximum **5 MB** (`413 FILE_TOO_LARGE`), at most **20 documents** per student (`422 BUSINESS_RULE_VIOLATION`).
+- Allowed types per document type (`415 FILE_TYPE_NOT_ALLOWED` otherwise):
+
+  | Type            | Allowed              |
+  | --------------- | -------------------- |
+  | `CV`            | PDF, DOCX            |
+  | `CERTIFICATE`   | PDF, PNG, JPEG       |
+  | `SUPPORTING`    | PDF, PNG, JPEG, DOCX |
+  | `PROFILE_PHOTO` | PNG, JPEG, WebP      |
+
+- The server checks the file's **real content** (its first bytes), and it must match the MIME type the browser sends. Renaming `virus.exe` to `cv.pdf` is rejected. Old `.doc` files are not accepted; ask users to save as PDF or DOCX.
+- Files are never public URLs. Download them through `GET /documents/:id/download` with the access token. In the browser, fetch it as a blob and offer a save link.
 
 ## Shared values
 

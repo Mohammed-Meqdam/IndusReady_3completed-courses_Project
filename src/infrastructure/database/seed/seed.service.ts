@@ -1,9 +1,13 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfig } from '@config/configuration';
+import type { CompanyMember } from '@modules/companies/entities/company-member.entity';
+import type { Category } from '@modules/categories/entities/category.entity';
 import type { Company } from '@modules/companies/entities/company.entity';
 import type { Opportunity } from '@modules/opportunities/entities/opportunity.entity';
+import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
+import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
 import type { User } from '@modules/users/entities/user.entity';
 import { PASSWORD_HASHER, type PasswordHasher } from '@infrastructure/security/password-hasher';
 import { InMemoryDatabase, Tables } from '../in-memory/in-memory-database';
@@ -11,8 +15,12 @@ import {
   buildSeedOpportunities,
   buildSeedUsers,
   DEMO_PASSWORD,
+  SEED_CATEGORIES,
   SEED_COMPANIES,
+  SEED_COMPANY_MEMBERS,
+  SEED_ACHIEVEMENTS,
   SEED_STUDENT_PROFILES,
+  SEED_STUDENT_SKILLS,
 } from './seed-data';
 
 /**
@@ -45,14 +53,23 @@ export class SeedService implements OnApplicationBootstrap {
     // All demo accounts share one password, so hash once (argon2 is deliberately slow).
     const passwordHash = await this.hasher.hash(DEMO_PASSWORD);
 
+    const categories = this.db.table<Category>(Tables.CATEGORIES);
+    SEED_CATEGORIES.forEach((c) => categories.insert(c));
+
     const users = this.db.table<User>(Tables.USERS);
     buildSeedUsers(passwordHash).forEach((u) => users.insert(u));
 
     const profiles = this.db.table<StudentProfile>(Tables.STUDENT_PROFILES);
     SEED_STUDENT_PROFILES.forEach((p) => profiles.insert(p));
+    const skills = this.db.table<StudentSkill>(Tables.STUDENT_SKILLS);
+    SEED_STUDENT_SKILLS.forEach((s) => skills.insert(s));
+    const achievements = this.db.table<Achievement>(Tables.ACHIEVEMENTS);
+    SEED_ACHIEVEMENTS.forEach((a) => achievements.insert(a));
 
     const companies = this.db.table<Company>(Tables.COMPANIES);
     SEED_COMPANIES.forEach((c) => companies.insert(c));
+    const members = this.db.table<CompanyMember>(Tables.COMPANY_MEMBERS);
+    SEED_COMPANY_MEMBERS.forEach((m) => members.insert(m));
 
     const opportunities = this.db.table<Opportunity>(Tables.OPPORTUNITIES);
     buildSeedOpportunities().forEach((o) => opportunities.insert(o));
