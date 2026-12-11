@@ -9,6 +9,8 @@ import { CompaniesService } from '@modules/companies/companies.service';
 import { InMemoryCompaniesRepository } from '@modules/companies/repositories/in-memory-companies.repository';
 import { DocumentsService } from '@modules/documents/documents.service';
 import { NotificationListeners } from '@modules/notifications/listeners/notification.listeners';
+import { InMemoryUsersRepository } from '@modules/users/repositories/in-memory-users.repository';
+import { UsersService } from '@modules/users/users.service';
 import { NotificationsService } from '@modules/notifications/notifications.service';
 import { InMemoryNotificationsRepository } from '@modules/notifications/repositories/in-memory-notifications.repository';
 import { OpportunitiesService } from '@modules/opportunities/opportunities.service';
@@ -104,7 +106,12 @@ async function setup() {
   // Notifications listen as in the app (@OnEvent does the same). emitAsync awaits the
   // promise a listener returns, so the notification exists when the action returns.
   const notifications = new NotificationsService(new InMemoryNotificationsRepository(db));
-  const listeners = new NotificationListeners(notifications, companies, opportunities);
+  const listeners = new NotificationListeners(
+    notifications,
+    companies,
+    opportunities,
+    new UsersService(new InMemoryUsersRepository(db)),
+  );
   const listen = <K extends DomainEventName>(
     name: K,
     fn: (e: DomainEventEnvelope<K>) => Promise<void>,
