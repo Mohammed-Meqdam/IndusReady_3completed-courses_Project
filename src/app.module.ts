@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { AUTH_RATE_LIMIT_KEY } from './common/decorators/auth-rate-limit.decorator';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { RolesGuard } from './common/guards/roles.guard';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor';
 import configuration, { AppConfig } from './config/configuration';
 import { validateEnv } from './config/env.validation';
@@ -13,6 +15,9 @@ import { buildLoggerParams } from './infrastructure/logger/logger.config';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { SecurityModule } from './infrastructure/security/security.module';
 import { StorageModule } from './infrastructure/storage/storage.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { AccountActiveGuard } from './modules/auth/guards/account-active.guard';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -31,8 +36,24 @@ import { HealthModule } from './modules/health/health.module';
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<AppConfig, true>) => {
-        const { ttlMs, limit } = config.get('throttle', { infer: true });
-        return { throttlers: [{ ttl: ttlMs, limit }] };
+        const t = config.get('throttle', { infer: true });
+        const reflector = new Reflector();
+        return {
+          throttlers: [
+            { name: 'default', ttl: t.ttlMs, limit: t.limit },
+            // Stricter limit, applied only to routes marked @AuthRateLimit() (login, register, refresh).
+            {
+              name: 'auth',
+              ttl: t.authTtlMs,
+              limit: t.authLimit,
+              skipIf: (ctx) =>
+                !reflector.getAllAndOverride<boolean>(AUTH_RATE_LIMIT_KEY, [
+                  ctx.getHandler(),
+                  ctx.getClass(),
+                ]),
+            },
+          ],
+        };
       },
     }),
     EventsModule,
@@ -43,10 +64,15 @@ import { HealthModule } from './modules/health/health.module';
 
     // --- Feature modules ---
     HealthModule,
+    AuthModule,
   ],
   providers: [
-    // Rate-limit every route by default; stricter limits on auth routes come in Phase 3.
+    // Global guards run in THIS order (secure by default; opt out with @Public()):
+    // 1. rate limit  2. valid access token  3. account exists & not suspended (BR-08)  4. role (BR-01)
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: AccountActiveGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
     // Every error -> standard error envelope.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     // Every success -> { success: true, data, meta? }.

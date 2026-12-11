@@ -1,10 +1,11 @@
 import { Controller, Get, Header, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { HealthCheckService } from '@nestjs/terminus';
-import { ApiEnvelopeResponse, ApiErrorResponses } from '@common/decorators';
+import { ApiEnvelopeResponse, ApiErrorResponses, Public } from '@common/decorators';
 import { HealthResponseDto } from './dto/health-response.dto';
 
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthCheckService) {}

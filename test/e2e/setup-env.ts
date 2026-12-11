@@ -6,6 +6,9 @@ const testEnv: Record<string, string> = {
   JWT_ACCESS_SECRET: 'test-access-secret-not-for-production',
   JWT_REFRESH_SECRET: 'test-refresh-secret-not-for-production',
   LOG_LEVEL: 'silent',
+  // e2e suites log in many times from one IP; the auth limit is tested separately.
+  THROTTLE_AUTH_LIMIT: '1000',
+  THROTTLE_LIMIT: '10000',
 };
 
 for (const [key, value] of Object.entries(testEnv)) {

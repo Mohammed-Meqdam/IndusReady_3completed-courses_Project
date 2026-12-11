@@ -18,22 +18,22 @@ Because services depend only on the repository **interface**, switching from in-
 
 ## Modules
 
-| Module          | Responsibility                                         | Status  |
-| --------------- | ------------------------------------------------------ | ------- |
-| `health`        | Liveness check (`GET /api/v1/health`)                  | ✅ done |
-| `auth`          | Register (student/company), login, refresh, logout, me | Phase 3 |
-| `users`         | Account core and status (active/suspended)             | Phase 3 |
-| `students`      | Profile, skills, achievements, visibility              | Phase 4 |
-| `companies`     | Company profile, verification request                  | Phase 4 |
-| `documents`     | CV/certificate upload with access control              | Phase 4 |
-| `categories`    | Industries, focus domains, skills                      | Phase 4 |
-| `opportunities` | Listings, search/filter, save                          | Phase 5 |
-| `applications`  | Apply, track, applicant management                     | Phase 6 |
-| `notifications` | In-app notifications (event listener)                  | Phase 6 |
-| `admin`         | Dashboard, verification, suspension, moderation        | Phase 7 |
-| `reports`       | User reports on listings/accounts                      | Phase 7 |
-| `audit`         | Audit log of sensitive actions (event listener)        | Phase 7 |
-| `messaging`     | Placeholder for a future sprint                        | later   |
+| Module          | Responsibility                                         | Status                                       |
+| --------------- | ------------------------------------------------------ | -------------------------------------------- |
+| `health`        | Liveness check (`GET /api/v1/health`)                  | ✅ done                                      |
+| `auth`          | Register (student/company), login, refresh, logout, me | ✅ done                                      |
+| `users`         | Account core and status (active/suspended)             | ✅ core                                      |
+| `students`      | Profile, skills, achievements, visibility              | core (profile on registration); rest Phase 4 |
+| `companies`     | Company profile, verification request                  | core (company on registration); rest Phase 4 |
+| `documents`     | CV/certificate upload with access control              | Phase 4                                      |
+| `categories`    | Industries, focus domains, skills                      | Phase 4                                      |
+| `opportunities` | Listings, search/filter, save                          | Phase 5                                      |
+| `applications`  | Apply, track, applicant management                     | Phase 6                                      |
+| `notifications` | In-app notifications (event listener)                  | Phase 6                                      |
+| `admin`         | Dashboard, verification, suspension, moderation        | Phase 7                                      |
+| `reports`       | User reports on listings/accounts                      | Phase 7                                      |
+| `audit`         | Audit log of sensitive actions (event listener)        | Phase 7                                      |
+| `messaging`     | Placeholder for a future sprint                        | later                                        |
 
 Cross-cutting code lives in `src/common` (guards, filters, interceptors, decorators, errors), `src/shared` (constants, events, interfaces) and `src/infrastructure` (database, storage, mail, logger adapters behind interfaces).
 
@@ -49,7 +49,12 @@ Cross-cutting code lives in `src/common` (guards, filters, interceptors, decorat
 HTTP request
   → helmet, CORS, cookie-parser, JSON body parser          (src/app.setup.ts)
   → pino-http: assigns request id, sets X-Request-Id        (infrastructure/logger)
-  → guards: ThrottlerGuard  (+ JWT, Roles, AccountActive in Phase 3)
+  → global guards, in order:
+      ThrottlerGuard      default limit + stricter "auth" limit on @AuthRateLimit() routes
+      JwtAuthGuard        valid access token unless @Public()          → 401
+      AccountActiveGuard  loads account, blocks SUSPENDED (BR-08)      → 403
+      RolesGuard          @Roles(...) (BR-01)                         → 403
+      (ownership checks, BR-05/BR-07, are done in module policies)
   → ValidationPipe: DTO checks → VALIDATION_FAILED          (common/pipes)
   → Controller (thin) → Service (business rules) → Repository interface
   ← ResponseEnvelopeInterceptor: { success: true, data, meta? }   (common/interceptors)

@@ -4,7 +4,7 @@ IndusReady is an internship and career-readiness platform. **Students** build pr
 
 This repository is the **backend**: a REST API (`/api/v1`) built with NestJS and TypeScript, designed as a modular monolith so it can grow from a university project to multi-university use.
 
-> **Status:** core foundation done (Phase 2). The database is **not connected yet**; the API runs on an in-memory store with synthetic demo data until the database teammate delivers the schema. Roadmap: [`BACKEND_MASTER_PROMPT.md`](BACKEND_MASTER_PROMPT.md); handoffs: [`docs/handoff-checklist.md`](docs/handoff-checklist.md).
+> **Status:** auth and accounts done (Phase 3). The database is **not connected yet**; the API runs on an in-memory store with synthetic demo data until the database teammate delivers the schema. Roadmap: [`BACKEND_MASTER_PROMPT.md`](BACKEND_MASTER_PROMPT.md); handoffs: [`docs/handoff-checklist.md`](docs/handoff-checklist.md).
 
 ## Requirements
 

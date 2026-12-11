@@ -10,7 +10,7 @@
 - [x] `docs/shared-values.md` (roles, statuses, transitions): for frontend + database
 - [x] `docs/api-conventions.md`: for frontend
 - [x] `docs/db-requirements.md`: for database
-- [ ] Swagger contract with the auth endpoints (Phase 3)
+- [x] Swagger contract with the auth endpoints (Phase 3)
 
 **Backend needs**
 
@@ -32,5 +32,17 @@
 
 - [ ] Scrum coordinator: confirm the default "approved companies publish directly" (or require admin pre-approval)
 - [ ] Database: confirm the application status-history table (needed for the audit trail)
+
+## Auth (Phase 3)
+
+**Backend gives**
+
+- [x] Auth endpoints + token/refresh-cookie flow documented in `docs/api-conventions.md`: for frontend
+- [x] `RefreshSession` entity + unique rules (StudentProfile.user_id, Company.owner_user_id): for database
+
+**Backend needs**
+
+- [ ] Frontend: confirm the frontend and API share a site in deployment (otherwise `AUTH_COOKIE_SAMESITE=none` + HTTPS)
+- [ ] Scrum coordinator: is email verification required before using the platform? (Not built; accounts start `ACTIVE`.)
 
 _Later sprints are added as phases start._

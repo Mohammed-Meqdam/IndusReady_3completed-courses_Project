@@ -1,3 +1,5 @@
+import { durationToSeconds } from '../common/utils/duration';
+
 /**
  * Typed configuration, grouped by concern. Read it with
  * `configService.get('jwt', { infer: true })` instead of raw process.env,
@@ -16,9 +18,15 @@ export interface AppConfig {
   };
   jwt: {
     accessSecret: string;
-    accessExpiresIn: string;
+    accessTtlSeconds: number;
     refreshSecret: string;
-    refreshExpiresIn: string;
+    refreshTtlSeconds: number;
+  };
+  authCookie: {
+    name: string;
+    path: string;
+    sameSite: 'strict' | 'lax' | 'none';
+    secure: boolean;
   };
   data: {
     source: 'memory' | 'prisma';
@@ -35,12 +43,15 @@ export interface AppConfig {
   throttle: {
     ttlMs: number;
     limit: number;
+    authTtlMs: number;
+    authLimit: number;
   };
 }
 
 export default (): AppConfig => {
   const env = process.env;
   const nodeEnv = (env.NODE_ENV ?? 'development') as AppConfig['app']['nodeEnv'];
+  const sameSite = (env.AUTH_COOKIE_SAMESITE ?? 'strict') as AppConfig['authCookie']['sameSite'];
 
   return {
     app: {
@@ -57,9 +68,17 @@ export default (): AppConfig => {
     },
     jwt: {
       accessSecret: env.JWT_ACCESS_SECRET ?? '',
-      accessExpiresIn: env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+      accessTtlSeconds: durationToSeconds(env.JWT_ACCESS_EXPIRES_IN ?? '15m'),
       refreshSecret: env.JWT_REFRESH_SECRET ?? '',
-      refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+      refreshTtlSeconds: durationToSeconds(env.JWT_REFRESH_EXPIRES_IN ?? '7d'),
+    },
+    authCookie: {
+      name: 'refresh_token',
+      // Only sent to the auth endpoints, never with ordinary API calls.
+      path: `/${env.API_PREFIX ?? 'api'}/v${env.API_VERSION ?? '1'}/auth`,
+      sameSite: sameSite,
+      // Browsers require Secure for SameSite=None; always Secure in production.
+      secure: nodeEnv === 'production' || sameSite === 'none',
     },
     data: {
       source: (env.DATA_SOURCE ?? 'memory') as AppConfig['data']['source'],
@@ -77,6 +96,8 @@ export default (): AppConfig => {
       // @nestjs/throttler v6 expects milliseconds; the env var is in seconds for readability.
       ttlMs: Number(env.THROTTLE_TTL ?? 60) * 1000,
       limit: Number(env.THROTTLE_LIMIT ?? 100),
+      authTtlMs: Number(env.THROTTLE_AUTH_TTL ?? 60) * 1000,
+      authLimit: Number(env.THROTTLE_AUTH_LIMIT ?? 10),
     },
   };
 };

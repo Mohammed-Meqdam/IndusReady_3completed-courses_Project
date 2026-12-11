@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { IsEmail, IsInt, IsString, Min, MinLength, ValidateNested } from 'class-validator';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { Public } from '../../src/common/decorators/public.decorator';
 import { PaginatedResult, PaginationQueryDto } from '../../src/common/dto/pagination.dto';
 import { AppError } from '../../src/common/errors/app-error';
 import { AppModule } from '../../src/app.module';
@@ -25,6 +26,7 @@ class CreateThingDto {
   @ValidateNested() @Type(() => AddressDto) address: AddressDto;
 }
 
+@Public()
 @Controller('test-foundation')
 class FoundationTestController {
   @Get('object') object() {

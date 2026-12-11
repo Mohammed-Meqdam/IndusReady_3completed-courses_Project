@@ -18,11 +18,11 @@ Fields marked _(to detail)_ are refined sprint by sprint.
 
 ### User
 
-Email (unique, case-insensitive), password hash (**at least 255 chars**, argon2), role, account status, last login. _(to detail)_
+Email (unique, case-insensitive; the backend stores it lower-cased, max 254 chars), password hash (**at least 255 chars**, argon2id), role, account status, last login (nullable). _(to detail)_
 
 ### StudentProfile
 
-One per student user. Name, headline, bio, focus domain, location, graduation year, profile visibility, institution (see proposal). _(to detail)_
+One per student user (**unique `user_id`**). Name, headline, bio, focus domain, location, graduation year, profile visibility, institution (see proposal). _(to detail)_
 
 ### Skill
 
@@ -42,7 +42,7 @@ Student, title, description, date, optional linked document. _(to detail)_
 
 ### Company
 
-Representative user, name, industry, description, website, location, verification status, rejection reason, verified at/by. _(to detail)_
+Representative user (**unique `owner_user_id`**: one company per representative account for now), name, industry, description, website, location, verification status, rejection reason, verified at/by. _(to detail)_
 
 ### Opportunity
 
@@ -71,6 +71,10 @@ Actor, action, target type, target id, metadata (JSON), timestamp. Append-only. 
 ### Category
 
 Type (industry / focus domain / skill), name, unique (type, name). _(to detail)_
+
+### RefreshSession (new, Phase 3)
+
+One row per issued refresh token, used for logout, rotation and theft detection. Fields: `id` (UUID, equals the token's `jti`), `user_id`, `family_id` (UUID, one login on one device), `expires_at`, `revoked_at` (nullable), `replaced_by_id` (nullable), `created_at`, `updated_at`. Indexes on `family_id` and `user_id`. Expired rows can be deleted by a periodic cleanup.
 
 ### Institution (**proposal**)
 

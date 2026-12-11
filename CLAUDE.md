@@ -5,7 +5,7 @@ Full roadmap and rules: `BACKEND_MASTER_PROMPT.md` (Phases 0–8). NestJS-specif
 
 ## Current state
 
-- Phases 1–2 done (setup, core foundation). **Next: Phase 3 (auth & users).**
+- Phases 1–3 done (setup, foundation, auth). **Next: Phase 4 (students, companies, documents, categories).**
 - **Database not connected yet.** Build every module against a repository _interface_ with an
   in-memory implementation. Do not install Prisma or a DB driver until Phase 8. The DB schema is
   owned by the database teammate; never invent the final schema.
@@ -46,6 +46,8 @@ Run lint, build, unit and e2e tests before declaring work done.
 - Status changes: `assertTransition(MAP, from, to, role, 'Entity')` with maps from `@shared/constants`.
 - Events: inject `DomainEventsPublisher`, `publish(DomainEvent.X, payload, { actorId })` after saving.
 - In-memory repos: `InMemoryDatabase.table<T>(Tables.X)`; seed data in `infrastructure/database/seed`.
+- Auth: every route needs a token by default. Use `@Public()` to opt out, `@Roles(Role.X)` to restrict and
+  `@CurrentUser() user: AuthUser` (import `type`) to read the caller. Ownership checks go in module `policies/`.
 - Infra ports (global): `STORAGE_SERVICE`, `MAIL_SERVICE`, `PASSWORD_HASHER`.
 - Gotcha: injecting by interface type requires `import { TOKEN, type MyInterface }` (TS1272 with
   isolatedModules + emitDecoratorMetadata).
