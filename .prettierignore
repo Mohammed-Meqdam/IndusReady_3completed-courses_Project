@@ -4,3 +4,4 @@ node_modules
 uploads
 package-lock.json
 BACKEND_*_PROMPT.md
+docs/openapi.json

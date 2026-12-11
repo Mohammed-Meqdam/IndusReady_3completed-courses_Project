@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { ErrorResponseDto } from './common/dto/api-response.dto';
@@ -44,12 +44,9 @@ export function configureApp(app: INestApplication): void {
   app.enableShutdownHooks();
 }
 
-/** Swagger UI at /api/docs. This is the API contract for the frontend. */
-export function setupSwagger(app: INestApplication): void {
-  const config = app.get(ConfigService<AppConfig, true>);
-  const { apiPrefix } = config.get('app', { infer: true });
-
-  const document = SwaggerModule.createDocument(
+/** The OpenAPI document: served by Swagger UI and exported to docs/openapi.json. */
+export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
+  return SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
       .setTitle('IndusReady API')
@@ -60,6 +57,13 @@ export function setupSwagger(app: INestApplication): void {
       .build(),
     { extraModels: [ErrorResponseDto, PaginationMetaDto] },
   );
+}
+
+/** Swagger UI at /api/docs. This is the API contract for the frontend. */
+export function setupSwagger(app: INestApplication): void {
+  const config = app.get(ConfigService<AppConfig, true>);
+  const { apiPrefix } = config.get('app', { infer: true });
+  const document = buildOpenApiDocument(app);
 
   SwaggerModule.setup(`${apiPrefix}/docs`, app, document, {
     swaggerOptions: { persistAuthorization: true },
