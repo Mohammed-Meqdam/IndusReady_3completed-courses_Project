@@ -56,6 +56,27 @@ export class OpportunitiesService {
     return this.opportunities.findById(id);
   }
 
+  findByIds(ids: string[]): Promise<Opportunity[]> {
+    return ids.length ? this.opportunities.findByIds([...new Set(ids)]) : Promise.resolve([]);
+  }
+
+  /** Response summaries (company name, categories, isOpen) for listings loaded elsewhere. */
+  toSummaries(opps: Opportunity[]): Promise<OpportunitySummaryDto[]> {
+    return this.presenter.summaries(opps);
+  }
+
+  /**
+   * Open listings to rank for recommendations, soonest deadline first. Capped: a
+   * search engine would pre-filter by the student's skills instead (see RecommendationEngine).
+   */
+  async findOpenCandidates(max: number): Promise<Opportunity[]> {
+    const result = await this.searchPort.search(
+      { openOnly: true, now: new Date() },
+      { page: 1, limit: max, sort: { field: 'deadline', direction: 'asc' } },
+    );
+    return result.items;
+  }
+
   // --- Company: my company's listings (BR-05) --------------------------------------------
 
   async create(user: AuthUser, dto: CreateOpportunityDto): Promise<OpportunityResponseDto> {

@@ -69,6 +69,24 @@ export class StudentsService {
     return this.profiles.findByUserId(userId);
   }
 
+  /** Several profiles at once (applicant lists), without the access check: callers decide. */
+  findByUserIds(userIds: string[]): Promise<StudentProfile[]> {
+    return userIds.length
+      ? this.profiles.findByUserIds([...new Set(userIds)])
+      : Promise.resolve([]);
+  }
+
+  /** What recommendations match on: the student's focus domain and skills. */
+  async getMatchingProfile(
+    userId: string,
+  ): Promise<{ focusDomainId: string | null; skillIds: string[] }> {
+    const profile = await this.requireProfile(userId);
+    return {
+      focusDomainId: profile.focusDomainId,
+      skillIds: await this.profiles.listSkillIds(userId),
+    };
+  }
+
   // --- The student's own profile ----------------------------------------------------
 
   async getMyProfile(userId: string): Promise<StudentProfileResponseDto> {

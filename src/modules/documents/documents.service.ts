@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Readable } from 'node:stream';
 import { AppError } from '@common/errors';
 import { STORAGE_SERVICE, type StorageService } from '@infrastructure/storage/storage.interface';
@@ -12,6 +12,7 @@ import { AuthUser } from '@shared/interfaces';
 import { DocumentResponseDto } from './dto/document.dto';
 import { Document } from './entities/document.entity';
 import { FileInspector } from './file-inspector';
+import { DOCUMENT_USAGE_CHECKER, type DocumentUsageChecker } from './policies/document-usage';
 import {
   DOCUMENTS_REPOSITORY,
   type DocumentsRepository,
@@ -43,6 +44,9 @@ export class DocumentsService {
     @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
     private readonly access: StudentAccessService,
     private readonly inspector: FileInspector,
+    @Optional()
+    @Inject(DOCUMENT_USAGE_CHECKER)
+    private readonly usage?: DocumentUsageChecker,
   ) {}
 
   async upload(
@@ -83,13 +87,18 @@ export class DocumentsService {
     return docs.map((d) => DocumentResponseDto.from(d));
   }
 
-  /** Same file type rules as upload; the document keeps its id and type (e.g. "update my CV"). */
+  /**
+   * Same file type rules as upload. A CV is never overwritten: applications are locked
+   * to the exact CV they were submitted with, so "replacing" a CV uploads a NEW CV
+   * document (new id) and leaves the old one as it was. Other types keep their id.
+   */
   async replaceFile(
     student: AuthUser,
     id: string,
     file: UploadedFileInput | undefined,
   ): Promise<DocumentResponseDto> {
     const doc = await this.requireOwn(student, id);
+    if (doc.type === DocumentType.CV) return this.upload(student, DocumentType.CV, file);
     const detected = await this.validate(doc.type, file);
 
     const stored = await this.storage.save(file!.buffer, {
@@ -113,8 +122,12 @@ export class DocumentsService {
     return DocumentResponseDto.from(updated!);
   }
 
+  /** A CV attached to an active application can't be deleted (the company may still need it). */
   async delete(student: AuthUser, id: string): Promise<void> {
     const doc = await this.requireOwn(student, id);
+    if (doc.type === DocumentType.CV && (await this.usage?.isCvInActiveUse(id))) {
+      throw new AppError('DOCUMENT_IN_USE');
+    }
     await this.documents.delete(id);
     await this.removeFile(doc.storageKey);
   }
@@ -128,6 +141,10 @@ export class DocumentsService {
     if (!doc || !(await this.access.canViewDocuments(viewer, doc.studentUserId))) {
       throw AppError.notFound('Document');
     }
+    return this.open(doc);
+  }
+
+  private async open(doc: Document): Promise<DocumentDownload> {
     let stream: Readable;
     try {
       stream = await this.storage.createReadStream(doc.storageKey);
@@ -137,6 +154,28 @@ export class DocumentsService {
       throw new AppError('INTERNAL_ERROR');
     }
     return { stream, mimeType: doc.mimeType, fileName: doc.originalName, sizeBytes: doc.sizeBytes };
+  }
+
+  // --- For the applications module ----------------------------------------------------------
+
+  /** The CV a student attaches to an application must be their own document of type CV. */
+  async requireOwnCv(studentUserId: string, documentId: string): Promise<void> {
+    const doc = await this.documents.findById(documentId);
+    if (doc?.studentUserId !== studentUserId || doc.type !== DocumentType.CV) {
+      throw new AppError('VALIDATION_FAILED', undefined, [
+        { field: 'cvDocumentId', message: 'cvDocumentId must be one of your CV documents' },
+      ]);
+    }
+  }
+
+  /**
+   * Opens a CV attached to an application. The applications module has already checked
+   * that the caller manages that application, so no viewer check here.
+   */
+  async openApplicationCv(studentUserId: string, documentId: string): Promise<DocumentDownload> {
+    const doc = await this.documents.findById(documentId);
+    if (doc?.studentUserId !== studentUserId) throw AppError.notFound('CV'); // deleted since
+    return this.open(doc);
   }
 
   // --- Helpers ---------------------------------------------------------------------------

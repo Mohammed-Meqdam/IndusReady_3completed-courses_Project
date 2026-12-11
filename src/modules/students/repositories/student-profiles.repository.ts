@@ -7,6 +7,7 @@ export const STUDENT_PROFILES_REPOSITORY = Symbol('STUDENT_PROFILES_REPOSITORY')
 export interface StudentProfilesRepository {
   findById(id: string): Promise<StudentProfile | null>;
   findByUserId(userId: string): Promise<StudentProfile | null>;
+  findByUserIds(userIds: string[]): Promise<StudentProfile[]>;
   /** One profile per user (mirrors a unique constraint on user_id). */
   create(input: CreateInput<StudentProfile>): Promise<StudentProfile>;
   update(id: string, patch: UpdateInput<StudentProfile>): Promise<StudentProfile | null>;
