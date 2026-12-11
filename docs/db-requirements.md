@@ -73,15 +73,15 @@ The status history (answers open question 3: a separate table). `application_id`
 
 ### Notification
 
-`recipient_user_id`, `type` (see shared-values), `title` (≤150), `body` (≤1000), `entity_type` (`APPLICATION` | `OPPORTUNITY` | `COMPANY`, nullable), `entity_id` (nullable; not a foreign key, the target may be deleted), `read_at` (nullable), `created_at`. Index on (`recipient_user_id`, `read_at`, `created_at`).
+`recipient_user_id`, `type` (see shared-values), `title` (≤150), `body` (≤1000), `entity_type` (`APPLICATION` | `OPPORTUNITY` | `COMPANY` | `REPORT`, nullable), `entity_id` (nullable; not a foreign key, the target may be deleted), `read_at` (nullable), `created_at`. Index on (`recipient_user_id`, `read_at`, `created_at`).
 
 ### Report
 
-Reporter, target type (listing/account), target id, reason, status, resolution note, handled by. _(to detail)_
+`reporter_user_id` (FK User), `target_type` (`OPPORTUNITY` | `USER`), `target_id` (UUID; **not** a foreign key, it points to different tables), `reason` (≤1000), `status` (`OPEN` | `UNDER_REVIEW` | `RESOLVED` | `REJECTED`), `handled_by_user_id` (FK User, nullable), `resolution_note` (≤500, nullable), `resolved_at` (nullable), `created_at`, `updated_at`. Indexes on (`status`, `created_at`) for the admin queue and (`reporter_user_id`, `target_type`, `target_id`, `status`) for the duplicate check.
 
 ### AuditLog
 
-Actor, action, target type, target id, metadata (JSON), timestamp. Append-only. _(to detail)_
+`actor_user_id` (FK User, nullable for system actions), `action` (≤64, the event name, e.g. `user.suspended`), `target_type` (`USER` | `COMPANY` | `OPPORTUNITY` | `REPORT`), `target_id` (UUID, not a foreign key), `metadata` (JSON object of strings: reason, note, new status), `occurred_at` (when it happened), `created_at`. **Append-only**: the backend never updates or deletes rows (a DB-level guard such as revoking UPDATE/DELETE is welcome). Indexes on `occurred_at`, (`actor_user_id`, `occurred_at`) and (`target_type`, `target_id`).
 
 ### Category
 
