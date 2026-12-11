@@ -5,6 +5,7 @@ import type { CompanyMember } from '@modules/companies/entities/company-member.e
 import type { Category } from '@modules/categories/entities/category.entity';
 import type { Company } from '@modules/companies/entities/company.entity';
 import type { Opportunity } from '@modules/opportunities/entities/opportunity.entity';
+import type { SavedOpportunity } from '@modules/opportunities/entities/saved-opportunity.entity';
 import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
 import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
@@ -13,6 +14,7 @@ import { PASSWORD_HASHER, type PasswordHasher } from '@infrastructure/security/p
 import { InMemoryDatabase, Tables } from '../in-memory/in-memory-database';
 import {
   buildSeedOpportunities,
+  SEED_SAVED_OPPORTUNITIES,
   buildSeedUsers,
   DEMO_PASSWORD,
   SEED_CATEGORIES,
@@ -73,6 +75,8 @@ export class SeedService implements OnApplicationBootstrap {
 
     const opportunities = this.db.table<Opportunity>(Tables.OPPORTUNITIES);
     buildSeedOpportunities().forEach((o) => opportunities.insert(o));
+    const saved = this.db.table<SavedOpportunity>(Tables.SAVED_OPPORTUNITIES);
+    SEED_SAVED_OPPORTUNITIES.forEach((s) => saved.insert(s));
 
     this.logger.log(
       `Seeded demo data: ${users.count()} users, ${companies.count()} companies, ` +

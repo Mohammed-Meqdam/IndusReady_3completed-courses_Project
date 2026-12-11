@@ -2,6 +2,7 @@ import type { CompanyMember } from '@modules/companies/entities/company-member.e
 import type { Category } from '@modules/categories/entities/category.entity';
 import type { Company } from '@modules/companies/entities/company.entity';
 import type { Opportunity } from '@modules/opportunities/entities/opportunity.entity';
+import type { SavedOpportunity } from '@modules/opportunities/entities/saved-opportunity.entity';
 import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
 import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
@@ -41,6 +42,7 @@ export const SeedIds = {
   oppDraft: '00000000-0000-4000-8000-000000000043',
   oppExpired: '00000000-0000-4000-8000-000000000044',
   oppClosed: '00000000-0000-4000-8000-000000000045',
+  oppPendingCompanyDraft: '00000000-0000-4000-8000-000000000046',
 } as const;
 
 /** Fixed category IDs referenced by other seed rows. */
@@ -295,11 +297,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Deadlines are relative to `now` so "future deadline" rules (BR-03) always demo correctly. */
 export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Opportunity>[] {
   const inDays = (days: number) => new Date(now.getTime() + days * DAY_MS);
+  const C = SeedCategoryIds;
   const base = {
-    companyId: SeedIds.companyApproved,
-    focusDomain: null,
-    location: 'Cairo',
+    companyId: SeedIds.companyApproved as string,
+    createdByUserId: SeedIds.companyUserApproved as string,
+    location: 'Cairo' as string | null,
     isRemote: false,
+    closedAt: null as Date | null,
   };
 
   return [
@@ -310,9 +314,9 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
       description: 'Build REST APIs with NestJS and TypeScript alongside senior engineers.',
       type: OpportunityType.INTERNSHIP,
       status: OpportunityStatus.PUBLISHED,
-      focusDomain: 'Software Engineering',
+      focusDomainId: C.domainSoftware,
+      skillIds: [C.skillNode, C.skillTypescript, C.skillGit],
       deadline: inDays(30),
-      tags: ['nodejs', 'typescript', 'rest'],
       publishedAt: inDays(-5),
     },
     {
@@ -322,11 +326,11 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
       description: 'Entry-level role analysing product data with SQL and Python.',
       type: OpportunityType.ENTRY_LEVEL_JOB,
       status: OpportunityStatus.PUBLISHED,
-      focusDomain: 'Data Science',
+      focusDomainId: C.domainData,
+      skillIds: [C.skillSql, C.skillPython],
       isRemote: true,
       location: null,
       deadline: inDays(45),
-      tags: ['sql', 'python', 'analytics'],
       publishedAt: inDays(-2),
     },
     {
@@ -336,9 +340,9 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
       description: 'Draft listing, not visible to students yet.',
       type: OpportunityType.INTERNSHIP,
       status: OpportunityStatus.DRAFT,
-      focusDomain: 'Software Engineering',
+      focusDomainId: C.domainSoftware,
+      skillIds: [C.skillReact, C.skillTypescript],
       deadline: inDays(60),
-      tags: ['react', 'javascript'],
       publishedAt: null,
     },
     {
@@ -348,9 +352,9 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
       description: 'Published but past its deadline: applications must be refused (BR-03).',
       type: OpportunityType.INTERNSHIP,
       status: OpportunityStatus.PUBLISHED,
-      focusDomain: 'Software Engineering',
+      focusDomainId: C.domainSoftware,
+      skillIds: [C.skillCommunication],
       deadline: inDays(-1),
-      tags: ['testing'],
       publishedAt: inDays(-40),
     },
     {
@@ -360,10 +364,32 @@ export function buildSeedOpportunities(now: Date = new Date()): CreateInput<Oppo
       description: 'Closed listing kept for history.',
       type: OpportunityType.INTERNSHIP,
       status: OpportunityStatus.CLOSED,
-      focusDomain: 'Cloud',
+      focusDomainId: C.domainCloud,
+      skillIds: [C.skillDocker, C.skillGit],
       deadline: inDays(10),
-      tags: ['docker', 'ci'],
       publishedAt: inDays(-20),
+      closedAt: inDays(-3),
+    },
+    {
+      ...base,
+      id: SeedIds.oppPendingCompanyDraft,
+      companyId: SeedIds.companyPending,
+      createdByUserId: SeedIds.companyUserPending,
+      title: 'Robotics Engineering Intern',
+      description:
+        'Draft by a company still waiting for verification: it cannot be published yet (BR-02).',
+      type: OpportunityType.INTERNSHIP,
+      status: OpportunityStatus.DRAFT,
+      focusDomainId: null,
+      skillIds: [C.skillPython],
+      location: 'Alexandria',
+      deadline: inDays(50),
+      publishedAt: null,
     },
   ];
 }
+
+/** Amina has bookmarked the backend internship. */
+export const SEED_SAVED_OPPORTUNITIES: CreateInput<SavedOpportunity>[] = [
+  { studentUserId: SeedIds.studentUser1, opportunityId: SeedIds.oppPublished1 },
+];

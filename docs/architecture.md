@@ -18,22 +18,22 @@ Because services depend only on the repository **interface**, switching from in-
 
 ## Modules
 
-| Module          | Responsibility                                         | Status  |
-| --------------- | ------------------------------------------------------ | ------- |
-| `health`        | Liveness check (`GET /api/v1/health`)                  | ✅ done |
-| `auth`          | Register (student/company), login, refresh, logout, me | ✅ done |
-| `users`         | Account core and status (active/suspended)             | ✅ core |
-| `students`      | Profile, skills, achievements, visibility              | ✅ done |
-| `companies`     | Company profile, members, verification (incl. admin)   | ✅ done |
-| `documents`     | CV/certificate upload with access control              | ✅ done |
-| `categories`    | Industries, focus domains, skills                      | ✅ done |
-| `opportunities` | Listings, search/filter, save                          | Phase 5 |
-| `applications`  | Apply, track, applicant management                     | Phase 6 |
-| `notifications` | In-app notifications (event listener)                  | Phase 6 |
-| `admin`         | Dashboard, verification, suspension, moderation        | Phase 7 |
-| `reports`       | User reports on listings/accounts                      | Phase 7 |
-| `audit`         | Audit log of sensitive actions (event listener)        | Phase 7 |
-| `messaging`     | Placeholder for a future sprint                        | later   |
+| Module          | Responsibility                                           | Status  |
+| --------------- | -------------------------------------------------------- | ------- |
+| `health`        | Liveness check (`GET /api/v1/health`)                    | ✅ done |
+| `auth`          | Register (student/company), login, refresh, logout, me   | ✅ done |
+| `users`         | Account core and status (active/suspended)               | ✅ core |
+| `students`      | Profile, skills, achievements, visibility                | ✅ done |
+| `companies`     | Company profile, members, verification (incl. admin)     | ✅ done |
+| `documents`     | CV/certificate upload with access control                | ✅ done |
+| `categories`    | Industries, focus domains, skills                        | ✅ done |
+| `opportunities` | Listings, search/filter (`OpportunitySearch` port), save | ✅ done |
+| `applications`  | Apply, track, applicant management                       | Phase 6 |
+| `notifications` | In-app notifications (event listener)                    | Phase 6 |
+| `admin`         | Dashboard, verification, suspension, moderation          | Phase 7 |
+| `reports`       | User reports on listings/accounts                        | Phase 7 |
+| `audit`         | Audit log of sensitive actions (event listener)          | Phase 7 |
+| `messaging`     | Placeholder for a future sprint                          | later   |
 
 Cross-cutting code lives in `src/common` (guards, filters, interceptors, decorators, errors), `src/shared` (constants, events, interfaces) and `src/infrastructure` (database, storage, mail, logger adapters behind interfaces).
 

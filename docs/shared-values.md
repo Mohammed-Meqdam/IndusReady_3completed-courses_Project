@@ -55,6 +55,13 @@ Allowed transitions (source of truth: `src/shared/constants/transitions.ts`):
 | `REJECTED`  | `DRAFT`     | Company        | Fix and resubmit                                         |
 | `CLOSED`    | (final)     |                |                                                          |
 
+Listing rules (Phase 5):
+
+- **Editable** while `DRAFT`, `REJECTED` or `PUBLISHED`; not while `PENDING` or once `CLOSED`.
+- **Deletable** only as `DRAFT`; anything ever published is closed instead (it may have applications).
+- **Open for applications** (`isOpen`) = `PUBLISHED` and the deadline is in the future (BR-03).
+- **Limits** (`src/shared/constants/opportunities.ts`): title 5–150, description 20–5000, max 15 skills, max 200 saved listings per student.
+
 **Decision (default, Phase 2):** approved companies publish directly; admins moderate afterwards. Whether admins must pre-approve every listing is still an open question for the Scrum coordinator. If they say yes, only the service changes: the map already supports it.
 
 ## Application status
