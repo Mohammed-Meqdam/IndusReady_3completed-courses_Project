@@ -3,6 +3,7 @@ import type { AppConfig } from '@config/configuration';
 import type { User } from '@modules/users/entities/user.entity';
 import { AccountStatus, Role } from '@shared/constants';
 import { PasswordHasher } from '@infrastructure/security/password-hasher';
+import { StorageService } from '@infrastructure/storage/storage.interface';
 import { InMemoryDatabase, Tables } from '../in-memory/in-memory-database';
 import { SEED_ACCOUNTS } from './seed-data';
 import { SeedService } from './seed.service';
@@ -12,6 +13,10 @@ const fakeHasher: PasswordHasher = {
   verify: () => Promise.resolve(true),
 };
 
+const fakeStorage = {
+  save: (data: Buffer) => Promise.resolve({ key: 'documents/seed.pdf', size: data.length }),
+} as unknown as StorageService;
+
 function makeService(source: 'memory' | 'prisma', isProduction: boolean) {
   const db = new InMemoryDatabase();
   const values = { data: { source }, app: { isProduction } };
@@ -19,7 +24,7 @@ function makeService(source: 'memory' | 'prisma', isProduction: boolean) {
     AppConfig,
     true
   >;
-  return { db, service: new SeedService(db, config, fakeHasher) };
+  return { db, service: new SeedService(db, config, fakeHasher, fakeStorage) };
 }
 
 describe('SeedService', () => {
