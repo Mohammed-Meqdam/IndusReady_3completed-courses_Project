@@ -57,17 +57,19 @@ There are also six sample listings: two published, one draft, one past its deadl
 
 ## Scripts
 
-| Script               | What it does                                               |
-| -------------------- | ---------------------------------------------------------- |
-| `npm run start:dev`  | Start with auto-reload                                     |
-| `npm run start:prod` | Run the compiled build (`dist/`)                           |
-| `npm run build`      | Compile TypeScript to `dist/`                              |
-| `npm run lint`       | ESLint with auto-fix (`lint:check` = no fixes, used in CI) |
-| `npm run format`     | Prettier on `src/` and `test/`                             |
-| `npm test`           | Unit tests (`*.spec.ts` next to the code)                  |
-| `npm run test:watch` | Unit tests in watch mode                                   |
-| `npm run test:cov`   | Unit tests with a coverage report in `coverage/`           |
-| `npm run test:e2e`   | End-to-end tests (`test/e2e/*.e2e-spec.ts`)                |
+| Script                   | What it does                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `npm run start:dev`      | Start with auto-reload                                                       |
+| `npm run start:prod`     | Run the compiled build (`dist/`)                                             |
+| `npm run build`          | Compile TypeScript to `dist/`                                                |
+| `npm run lint`           | ESLint with auto-fix (`lint:check` = no fixes, used in CI)                   |
+| `npm run format`         | Prettier on `src/` and `test/`                                               |
+| `npm test`               | Unit tests (`*.spec.ts` next to the code)                                    |
+| `npm run test:watch`     | Unit tests in watch mode                                                     |
+| `npm run test:cov`       | Unit tests with a coverage report in `coverage/`                             |
+| `npm run test:e2e`       | End-to-end tests (`test/e2e/*.e2e-spec.ts`)                                  |
+| `npm run seed`           | Print the demo accounts                                                      |
+| `npm run openapi:export` | Write the OpenAPI spec to `docs/openapi.json` (run after changing endpoints) |
 
 Git hooks (Husky) run ESLint and Prettier on staged files before each commit, and check that commit messages follow [Conventional Commits](CONTRIBUTING.md).
 
@@ -123,7 +125,10 @@ uploads/               # local file storage (git-ignored)
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): branches, commits, pull requests
 - [docs/architecture.md](docs/architecture.md): modules, layers, events
+- [docs/frontend-quickstart.md](docs/frontend-quickstart.md): start here, for the **frontend**
 - [docs/api-conventions.md](docs/api-conventions.md): for the **frontend**
+- [docs/openapi.json](docs/openapi.json): the API contract as a file (for client generation)
+- [docs/manual-test-script.md](docs/manual-test-script.md): acceptance run in Swagger, with pass/fail columns
 - [docs/shared-values.md](docs/shared-values.md): for the **frontend and database**
 - [docs/db-requirements.md](docs/db-requirements.md): for the **database**
 - [docs/decisions/](docs/decisions/): architecture decision records (modular monolith, repository pattern, JWT auth)

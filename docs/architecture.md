@@ -97,17 +97,19 @@ async onVerified(event: DomainEventEnvelope<'company.verified'>) { ... }
 
 Rules: emit only **after** the change is saved. Listeners catch their own errors, so a failed notification never fails the business action. Adding an event takes one line in `DomainEvent` and one in `DomainEventPayloads`; the compiler checks both stay in sync.
 
-| Event                                                    | Emitted by    | Typical listeners      |
-| -------------------------------------------------------- | ------------- | ---------------------- |
-| `user.registered`                                        | auth          | (welcome email later)  |
-| `user.suspended` / `user.restored`                       | admin         | audit, auth (sign out) |
-| `company.verification_requested`                         | companies     | notifications (admins) |
-| `company.verified` / `company.rejected`                  | admin         | notifications, audit   |
-| `opportunity.moderated`                                  | opportunities | notifications, audit   |
-| `opportunity.published` / `closed`                       | opportunities | (none yet)             |
-| `application.submitted` / `status_changed` / `withdrawn` | applications  | notifications          |
-| `report.created`                                         | reports       | notifications (admins) |
-| `report.resolved`                                        | reports       | notifications, audit   |
+| Event                                                    | Emitted by    | Typical listeners        |
+| -------------------------------------------------------- | ------------- | ------------------------ |
+| `user.registered`                                        | auth          | (welcome email later)    |
+| `user.suspended` / `user.restored`                       | admin         | audit, auth (sign out)   |
+| `company.verification_requested`                         | companies     | notifications (admins)   |
+| `company.verified` / `company.rejected`                  | admin         | notifications, audit     |
+| `opportunity.moderated`                                  | opportunities | notifications, audit     |
+| `opportunity.published` / `closed`                       | opportunities | (none yet)               |
+| `application.submitted` / `status_changed` / `withdrawn` | applications  | notifications            |
+| `report.created`                                         | reports       | notifications (admins)   |
+| `report.status_changed`                                  | reports       | audit                    |
+| `report.resolved`                                        | reports       | notifications (reporter) |
+| `category.created` / `category.updated`                  | categories    | audit                    |
 
 ## Status changes
 

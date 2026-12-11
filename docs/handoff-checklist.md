@@ -100,8 +100,16 @@
 
 **Backend needs**
 
-- [ ] Scrum coordinator: which admin actions are "sensitive" (BR-06)? Audited now: company verification decisions, suspend/restore, listing moderation and final report decisions. **Not** audited yet: category changes and moving a report to `UNDER_REVIEW`.
-- [ ] Scrum coordinator: should the reporter's identity stay hidden from the reported company or user? It is visible to admins only now.
-- [ ] Database: confirm Report and AuditLog (append-only) as described.
+- [x] BR-06 scope: **decided**: every admin write action is audited: company verification decisions, suspend/restore, listing moderation, **every** report status change, and category creation and changes.
+- [x] Reporter identity: **decided**: hidden from the reported company or user; only admins see who reported. Notifications to the reported party never mention the report or the reporter.
+- [ ] Database: confirm Report and AuditLog (append-only) as described. **Still open.**
+
+## Handoff package
+
+**Backend gives**
+
+- [x] `docs/openapi.json`: the OpenAPI spec as a file (regenerate with `npm run openapi:export`): for frontend
+- [x] `docs/frontend-quickstart.md`: run the API, URLs, demo accounts, auth flow, error format: for frontend
+- [x] `docs/manual-test-script.md`: step-by-step Swagger run of the full journey and the §14.2 failure cases, with pass/fail columns: for the Scrum coordinator and testers
 
 _Later sprints are added as phases start._

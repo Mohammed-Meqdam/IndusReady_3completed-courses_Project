@@ -20,6 +20,7 @@ Node 24 LTS · TypeScript strict · NestJS 12 (CommonJS build; Nest packages loa
 
 ```
 npm run start:dev    npm run build    npm run lint    npm test    npm run test:e2e
+npm run openapi:export   # after changing any endpoint or DTO; commit docs/openapi.json
 ```
 
 Run lint, build, unit and e2e tests before declaring work done.
