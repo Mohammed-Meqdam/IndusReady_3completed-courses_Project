@@ -1,12 +1,19 @@
+import type { CompanyMember } from '@modules/companies/entities/company-member.entity';
+import type { Category } from '@modules/categories/entities/category.entity';
 import type { Company } from '@modules/companies/entities/company.entity';
 import type { Opportunity } from '@modules/opportunities/entities/opportunity.entity';
+import type { Achievement } from '@modules/students/entities/achievement.entity';
 import type { StudentProfile } from '@modules/students/entities/student-profile.entity';
+import type { StudentSkill } from '@modules/students/entities/student-skill.entity';
 import type { User } from '@modules/users/entities/user.entity';
 import {
   AccountStatus,
+  CategoryType,
+  CompanyMemberRole,
   CompanyVerificationStatus,
   OpportunityStatus,
   OpportunityType,
+  ProfileVisibility,
   Role,
 } from '@shared/constants';
 import { CreateInput } from '@shared/interfaces';
@@ -35,6 +42,84 @@ export const SeedIds = {
   oppExpired: '00000000-0000-4000-8000-000000000044',
   oppClosed: '00000000-0000-4000-8000-000000000045',
 } as const;
+
+/** Fixed category IDs referenced by other seed rows. */
+export const SeedCategoryIds = {
+  industryIt: '00000000-0000-4000-8000-000000000101',
+  industryEngineering: '00000000-0000-4000-8000-000000000102',
+  domainSoftware: '00000000-0000-4000-8000-000000000201',
+  domainData: '00000000-0000-4000-8000-000000000202',
+  domainSecurity: '00000000-0000-4000-8000-000000000203',
+  domainCloud: '00000000-0000-4000-8000-000000000204',
+  skillTypescript: '00000000-0000-4000-8000-000000000301',
+  skillNode: '00000000-0000-4000-8000-000000000302',
+  skillReact: '00000000-0000-4000-8000-000000000303',
+  skillSql: '00000000-0000-4000-8000-000000000304',
+  skillPython: '00000000-0000-4000-8000-000000000305',
+  skillDocker: '00000000-0000-4000-8000-000000000306',
+  skillGit: '00000000-0000-4000-8000-000000000307',
+  skillCommunication: '00000000-0000-4000-8000-000000000308',
+} as const;
+
+const category = (
+  id: string,
+  type: CategoryType,
+  name: string,
+  slug: string,
+): CreateInput<Category> => ({
+  id,
+  type,
+  name,
+  slug,
+  isActive: true,
+});
+
+export const SEED_CATEGORIES: CreateInput<Category>[] = [
+  category(
+    SeedCategoryIds.industryIt,
+    CategoryType.INDUSTRY,
+    'Information Technology',
+    'information-technology',
+  ),
+  category(
+    SeedCategoryIds.industryEngineering,
+    CategoryType.INDUSTRY,
+    'Engineering',
+    'engineering',
+  ),
+  category(
+    SeedCategoryIds.domainSoftware,
+    CategoryType.FOCUS_DOMAIN,
+    'Software Engineering',
+    'software-engineering',
+  ),
+  category(SeedCategoryIds.domainData, CategoryType.FOCUS_DOMAIN, 'Data Science', 'data-science'),
+  category(
+    SeedCategoryIds.domainSecurity,
+    CategoryType.FOCUS_DOMAIN,
+    'Cybersecurity',
+    'cybersecurity',
+  ),
+  category(
+    SeedCategoryIds.domainCloud,
+    CategoryType.FOCUS_DOMAIN,
+    'Cloud Computing',
+    'cloud-computing',
+  ),
+  category(SeedCategoryIds.skillTypescript, CategoryType.SKILL, 'TypeScript', 'typescript'),
+  category(SeedCategoryIds.skillNode, CategoryType.SKILL, 'Node.js', 'node-js'),
+  category(SeedCategoryIds.skillReact, CategoryType.SKILL, 'React', 'react'),
+  category(SeedCategoryIds.skillSql, CategoryType.SKILL, 'SQL', 'sql'),
+  category(SeedCategoryIds.skillPython, CategoryType.SKILL, 'Python', 'python'),
+  category(SeedCategoryIds.skillDocker, CategoryType.SKILL, 'Docker', 'docker'),
+  category(SeedCategoryIds.skillGit, CategoryType.SKILL, 'Git', 'git'),
+  category(
+    SeedCategoryIds.skillCommunication,
+    CategoryType.SKILL,
+    'Communication',
+    'communication',
+  ),
+];
 
 export interface SeedAccount {
   id: string;
@@ -100,45 +185,75 @@ export function buildSeedUsers(passwordHash: string): CreateInput<User>[] {
   }));
 }
 
+const profileDefaults = {
+  bio: null,
+  linkedinUrl: null,
+  portfolioUrl: null,
+  institutionId: null,
+};
+
 export const SEED_STUDENT_PROFILES: CreateInput<StudentProfile>[] = [
   {
+    ...profileDefaults,
     userId: SeedIds.studentUser1,
     firstName: 'Amina',
     lastName: 'Example',
     headline: 'Final-year software engineering student',
-    focusDomain: 'Software Engineering',
+    bio: 'Enjoys building APIs and contributing to open source.',
+    focusDomainId: SeedCategoryIds.domainSoftware,
     location: 'Cairo',
     graduationYear: 2027,
-    institutionId: null,
+    portfolioUrl: 'https://amina.example.test',
+    // Visible to approved companies: lets the frontend demo BR-07 both ways.
+    profileVisibility: ProfileVisibility.VERIFIED_COMPANIES,
   },
   {
+    ...profileDefaults,
     userId: SeedIds.studentUser2,
     firstName: 'Omar',
     lastName: 'Sample',
     headline: 'Data science enthusiast',
-    focusDomain: 'Data Science',
+    focusDomainId: SeedCategoryIds.domainData,
     location: 'Alexandria',
     graduationYear: 2028,
-    institutionId: null,
+    profileVisibility: ProfileVisibility.PRIVATE,
   },
   {
+    ...profileDefaults,
     userId: SeedIds.studentUser3,
     firstName: 'Lina',
     lastName: 'Placeholder',
     headline: null,
-    focusDomain: 'Cybersecurity',
+    focusDomainId: SeedCategoryIds.domainSecurity,
     location: null,
     graduationYear: 2027,
-    institutionId: null,
+    profileVisibility: ProfileVisibility.PRIVATE,
+  },
+];
+
+export const SEED_STUDENT_SKILLS: CreateInput<StudentSkill>[] = [
+  { studentUserId: SeedIds.studentUser1, skillId: SeedCategoryIds.skillTypescript },
+  { studentUserId: SeedIds.studentUser1, skillId: SeedCategoryIds.skillNode },
+  { studentUserId: SeedIds.studentUser1, skillId: SeedCategoryIds.skillGit },
+  { studentUserId: SeedIds.studentUser2, skillId: SeedCategoryIds.skillSql },
+  { studentUserId: SeedIds.studentUser2, skillId: SeedCategoryIds.skillPython },
+];
+
+export const SEED_ACHIEVEMENTS: CreateInput<Achievement>[] = [
+  {
+    studentUserId: SeedIds.studentUser1,
+    title: 'University hackathon: 1st place',
+    issuer: 'Example University Tech Club',
+    description: 'Built a campus event app in 24 hours.',
+    achievedOn: '2026-03-14',
   },
 ];
 
 export const SEED_COMPANIES: CreateInput<Company>[] = [
   {
     id: SeedIds.companyApproved,
-    ownerUserId: SeedIds.companyUserApproved,
     name: 'Brightpath Software',
-    industry: 'Information Technology',
+    industryId: SeedCategoryIds.industryIt,
     description: 'A fictional software company used for demos.',
     website: 'https://brightpath.test',
     location: 'Cairo',
@@ -149,9 +264,8 @@ export const SEED_COMPANIES: CreateInput<Company>[] = [
   },
   {
     id: SeedIds.companyPending,
-    ownerUserId: SeedIds.companyUserPending,
     name: 'Orbit Robotics',
-    industry: 'Engineering',
+    industryId: SeedCategoryIds.industryEngineering,
     description: 'A fictional robotics start-up waiting for verification.',
     website: null,
     location: 'Giza',
@@ -159,6 +273,20 @@ export const SEED_COMPANIES: CreateInput<Company>[] = [
     rejectionReason: null,
     verifiedAt: null,
     verifiedByUserId: null,
+  },
+];
+
+/** Each seeded representative is the OWNER of their company (ADR 0004). */
+export const SEED_COMPANY_MEMBERS: CreateInput<CompanyMember>[] = [
+  {
+    companyId: SeedIds.companyApproved,
+    userId: SeedIds.companyUserApproved,
+    role: CompanyMemberRole.OWNER,
+  },
+  {
+    companyId: SeedIds.companyPending,
+    userId: SeedIds.companyUserPending,
+    role: CompanyMemberRole.OWNER,
   },
 ];
 

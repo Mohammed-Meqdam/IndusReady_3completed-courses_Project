@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import type { AppConfig } from '@config/configuration';
 import type { User } from '@modules/users/entities/user.entity';
 import { AccountStatus, Role } from '@shared/constants';
 import { PasswordHasher } from '@infrastructure/security/password-hasher';
@@ -14,7 +15,10 @@ const fakeHasher: PasswordHasher = {
 function makeService(source: 'memory' | 'prisma', isProduction: boolean) {
   const db = new InMemoryDatabase();
   const values = { data: { source }, app: { isProduction } };
-  const config = { get: (key: keyof typeof values) => values[key] } as unknown as ConfigService;
+  const config = { get: (key: keyof typeof values) => values[key] } as unknown as ConfigService<
+    AppConfig,
+    true
+  >;
   return { db, service: new SeedService(db, config, fakeHasher) };
 }
 
