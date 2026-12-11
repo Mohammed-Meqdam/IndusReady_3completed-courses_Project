@@ -3,7 +3,13 @@ import { InMemoryDatabase, Tables } from '@infrastructure/database/in-memory/in-
 import { OpportunityStatus } from '@shared/constants';
 import { CreateInput, PageRequest, PageResult, UpdateInput } from '@shared/interfaces';
 import { Opportunity } from '../entities/opportunity.entity';
-import { OpportunitiesRepository } from './opportunities.repository';
+import { OpportunitiesRepository, OpportunityAdminFilter } from './opportunities.repository';
+
+const matches = (o: Opportunity, f: OpportunityAdminFilter) =>
+  (!f.status || o.status === f.status) &&
+  (!f.companyId || o.companyId === f.companyId) &&
+  (!f.title || o.title.toLowerCase().includes(f.title.toLowerCase())) &&
+  (!f.openAt || (o.status === OpportunityStatus.PUBLISHED && o.deadline > f.openAt));
 
 @Injectable()
 export class InMemoryOpportunitiesRepository implements OpportunitiesRepository {
@@ -33,6 +39,17 @@ export class InMemoryOpportunitiesRepository implements OpportunitiesRepository 
         page,
       ),
     );
+  }
+
+  findPage(
+    filter: OpportunityAdminFilter,
+    page: PageRequest<Opportunity>,
+  ): Promise<PageResult<Opportunity>> {
+    return Promise.resolve(this.table.findPage((o) => matches(o, filter), page));
+  }
+
+  count(filter: OpportunityAdminFilter): Promise<number> {
+    return Promise.resolve(this.table.count((o) => matches(o, filter)));
   }
 
   create(input: CreateInput<Opportunity>): Promise<Opportunity> {

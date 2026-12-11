@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsDate,
   IsEnum,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -16,6 +17,7 @@ import {
 import { PaginationQueryDto } from '@common/dto';
 import { CategoryRefDto } from '@modules/categories/dto/category.dto';
 import {
+  MODERATION_LIMITS,
   OPPORTUNITY_LIMITS as L,
   OpportunityStatus,
   OpportunityType,
@@ -175,6 +177,50 @@ export class ListMyOpportunitiesQueryDto extends PaginationQueryDto {
     example: 'deadline:asc',
   })
   declare sort?: string;
+}
+
+export class AdminListOpportunitiesQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: valuesOf(OpportunityStatus) })
+  @IsOptional()
+  @IsEnum(OpportunityStatus)
+  status?: OpportunityStatus;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  companyId?: string;
+
+  @ApiPropertyOptional({ description: 'Part of the title, case-insensitive' })
+  @IsOptional()
+  @trim
+  @IsString()
+  @MaxLength(100)
+  title?: string;
+
+  @ApiPropertyOptional({ description: 'createdAt | deadline | title (default createdAt:desc)' })
+  declare sort?: string;
+}
+
+export class ModerateOpportunityDto {
+  @ApiProperty({
+    enum: ['TAKE_DOWN', 'CLOSE'],
+    description:
+      'TAKE_DOWN: hide it (REJECTED), the company can fix and republish. CLOSE: end it for good (CLOSED).',
+  })
+  @IsIn(['TAKE_DOWN', 'CLOSE'])
+  action: 'TAKE_DOWN' | 'CLOSE';
+
+  @ApiProperty({
+    description: 'Shown to the company and kept in the audit log',
+    minLength: MODERATION_LIMITS.adminReasonMin,
+    maxLength: MODERATION_LIMITS.adminReasonMax,
+    example: 'Misleading pay information',
+  })
+  @trim
+  @IsString()
+  @MinLength(MODERATION_LIMITS.adminReasonMin)
+  @MaxLength(MODERATION_LIMITS.adminReasonMax)
+  reason: string;
 }
 
 // --- Public search ----------------------------------------------------------------------

@@ -27,7 +27,10 @@ import { EDITABLE_STATUSES } from './opportunity.rules';
 import {
   OPPORTUNITIES_REPOSITORY,
   type OpportunitiesRepository,
+  OpportunityAdminFilter,
 } from './repositories/opportunities.repository';
+
+export type ModerationAction = 'TAKE_DOWN' | 'CLOSE';
 import {
   SAVED_OPPORTUNITIES_REPOSITORY,
   type SavedOpportunitiesRepository,
@@ -220,6 +223,76 @@ export class OpportunitiesService {
     }
     await this.opportunities.delete(id);
     await this.saved.removeAllForOpportunity(id);
+  }
+
+  /** REJECTED -> DRAFT, e.g. after an admin took the listing down: fix it, then publish again. */
+  async revertToDraft(user: AuthUser, id: string): Promise<OpportunityResponseDto> {
+    const opp = await this.requireOwnListing(user, id);
+    assertTransition(
+      OPPORTUNITY_TRANSITIONS,
+      opp.status,
+      OpportunityStatus.DRAFT,
+      Role.COMPANY,
+      'Opportunity',
+    );
+    return this.presenter.detail(
+      (await this.opportunities.update(id, { status: OpportunityStatus.DRAFT }))!,
+    );
+  }
+
+  // --- Admin moderation ------------------------------------------------------------------
+
+  async adminList(
+    filter: Omit<OpportunityAdminFilter, 'openAt'>,
+    page: number,
+    limit: number,
+    sort: SortOption<Opportunity>,
+  ): Promise<PaginatedResult<OpportunitySummaryDto>> {
+    const result = await this.opportunities.findPage(filter, { page, limit, sort });
+    return PaginatedResult.of(
+      await this.presenter.summaries(result.items),
+      result.total,
+      page,
+      limit,
+    );
+  }
+
+  async adminGet(id: string): Promise<OpportunityResponseDto> {
+    const opp = await this.opportunities.findById(id);
+    if (!opp) throw AppError.notFound('Opportunity');
+    return this.presenter.detail(opp);
+  }
+
+  /**
+   * TAKE_DOWN: PUBLISHED -> REJECTED (hidden; the company can fix it and publish again).
+   * CLOSE: PUBLISHED -> CLOSED (final). Both keep the data (applications, history) and
+   * emit opportunity.moderated: the company is notified and the audit log records it (BR-06).
+   */
+  async moderate(
+    admin: AuthUser,
+    id: string,
+    action: ModerationAction,
+    reason: string,
+  ): Promise<OpportunityResponseDto> {
+    const opp = await this.opportunities.findById(id);
+    if (!opp) throw AppError.notFound('Opportunity');
+    const to = action === 'CLOSE' ? OpportunityStatus.CLOSED : OpportunityStatus.REJECTED;
+    assertTransition(OPPORTUNITY_TRANSITIONS, opp.status, to, Role.ADMIN, 'Opportunity');
+    const updated = await this.opportunities.update(id, {
+      status: to,
+      ...(to === OpportunityStatus.CLOSED && { closedAt: new Date() }),
+    });
+    await this.events.publish(
+      DomainEvent.OPPORTUNITY_MODERATED,
+      { opportunityId: id, companyId: opp.companyId, newStatus: to, reason },
+      { actorId: admin.id },
+    );
+    return this.presenter.detail(updated!);
+  }
+
+  /** Dashboard: listings students can apply to right now. */
+  countOpen(): Promise<number> {
+    return this.opportunities.count({ openAt: new Date() });
   }
 
   // --- Public -------------------------------------------------------------------------------
