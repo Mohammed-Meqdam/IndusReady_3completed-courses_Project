@@ -103,13 +103,19 @@ describe('ReportsService', () => {
 
     const review = await service.changeStatus(ADMIN, id, 'UNDER_REVIEW', undefined);
     expect(review).toMatchObject({ status: 'UNDER_REVIEW', handledByUserId: ADMIN.id });
-    expect(emitted).toEqual([]); // not a decision yet
+    // Audited, but not a decision yet: the reporter isn't told.
+    expect(emitted.map((e) => e.name)).toEqual([DomainEvent.REPORT_STATUS_CHANGED]);
+    expect(emitted[0].payload).toMatchObject({ from: 'OPEN', to: 'UNDER_REVIEW', note: null });
+    emitted.length = 0;
 
     const done = await service.changeStatus(ADMIN, id, 'RESOLVED', 'Listing taken down');
     expect(done).toMatchObject({ status: 'RESOLVED', resolutionNote: 'Listing taken down' });
     expect(done.resolvedAt).not.toBeNull();
-    expect(emitted.map((e) => e.name)).toEqual([DomainEvent.REPORT_RESOLVED]);
-    expect(emitted[0].payload).toMatchObject({
+    expect(emitted.map((e) => e.name)).toEqual([
+      DomainEvent.REPORT_STATUS_CHANGED,
+      DomainEvent.REPORT_RESOLVED,
+    ]);
+    expect(emitted[1].payload).toMatchObject({
       reporterUserId: STUDENT.id,
       status: 'RESOLVED',
       note: 'Listing taken down',

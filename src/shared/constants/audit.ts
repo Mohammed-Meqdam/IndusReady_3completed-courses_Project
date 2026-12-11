@@ -6,5 +6,6 @@ export const AuditTargetType = {
   COMPANY: 'COMPANY',
   OPPORTUNITY: 'OPPORTUNITY',
   REPORT: 'REPORT',
+  CATEGORY: 'CATEGORY',
 } as const;
 export type AuditTargetType = ValueOf<typeof AuditTargetType>;

@@ -1,5 +1,6 @@
 import {
   ApplicationStatus,
+  CategoryType,
   OpportunityStatus,
   ReportStatus,
   ReportTargetType,
@@ -33,7 +34,11 @@ export const DomainEvent = {
   APPLICATION_WITHDRAWN: 'application.withdrawn',
 
   REPORT_CREATED: 'report.created',
+  REPORT_STATUS_CHANGED: 'report.status_changed',
   REPORT_RESOLVED: 'report.resolved',
+
+  CATEGORY_CREATED: 'category.created',
+  CATEGORY_UPDATED: 'category.updated',
 } as const;
 export type DomainEventName = (typeof DomainEvent)[keyof typeof DomainEvent];
 
@@ -76,6 +81,13 @@ export interface DomainEventPayloads {
   'application.withdrawn': { applicationId: string; opportunityId: string; studentUserId: string };
 
   'report.created': { reportId: string; targetType: ReportTargetType; targetId: string };
+  // Every admin move of a report (audited, BR-06).
+  'report.status_changed': {
+    reportId: string;
+    from: ReportStatus;
+    to: ReportStatus;
+    note: string | null;
+  };
   // Final decision (RESOLVED or REJECTED); the reporter is told.
   'report.resolved': {
     reportId: string;
@@ -83,6 +95,10 @@ export interface DomainEventPayloads {
     reporterUserId: string;
     note: string;
   };
+
+  'category.created': { categoryId: string; type: CategoryType; name: string };
+  // Only the fields that were sent.
+  'category.updated': { categoryId: string; name?: string; isActive?: boolean };
 }
 
 /** Compile-time check: every event name has a payload type and vice versa. */

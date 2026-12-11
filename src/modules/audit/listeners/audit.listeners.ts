@@ -5,7 +5,7 @@ import { DomainEvent, type DomainEventEnvelope, type DomainEventName } from '@sh
 import { AuditService } from '../audit.service';
 
 /**
- * Writes the audit log (BR-06) from domain events, so admin features never call it
+ * Writes the audit log (BR-06: every admin write action) from domain events, so admin features never call it
  * directly. Like the notification listeners, each handler catches its own errors:
  * the action has already been saved, and a logged failure is better than a 500 for it.
  */
@@ -50,11 +50,28 @@ export class AuditListeners {
     );
   }
 
-  @OnEvent(DomainEvent.REPORT_RESOLVED)
-  async onReportResolved(e: DomainEventEnvelope<'report.resolved'>): Promise<void> {
-    await this.safely(DomainEvent.REPORT_RESOLVED, e, AuditTargetType.REPORT, e.reportId, {
-      status: e.status,
-      note: e.note,
+  @OnEvent(DomainEvent.REPORT_STATUS_CHANGED)
+  async onReportStatusChanged(e: DomainEventEnvelope<'report.status_changed'>): Promise<void> {
+    await this.safely(DomainEvent.REPORT_STATUS_CHANGED, e, AuditTargetType.REPORT, e.reportId, {
+      from: e.from,
+      to: e.to,
+      ...(e.note !== null && { note: e.note }),
+    });
+  }
+
+  @OnEvent(DomainEvent.CATEGORY_CREATED)
+  async onCategoryCreated(e: DomainEventEnvelope<'category.created'>): Promise<void> {
+    await this.safely(DomainEvent.CATEGORY_CREATED, e, AuditTargetType.CATEGORY, e.categoryId, {
+      type: e.type,
+      name: e.name,
+    });
+  }
+
+  @OnEvent(DomainEvent.CATEGORY_UPDATED)
+  async onCategoryUpdated(e: DomainEventEnvelope<'category.updated'>): Promise<void> {
+    await this.safely(DomainEvent.CATEGORY_UPDATED, e, AuditTargetType.CATEGORY, e.categoryId, {
+      ...(e.name !== undefined && { name: e.name }),
+      ...(e.isActive !== undefined && { isActive: String(e.isActive) }),
     });
   }
 

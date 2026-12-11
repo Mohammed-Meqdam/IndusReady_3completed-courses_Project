@@ -69,7 +69,10 @@ async function setup() {
   const db = new InMemoryDatabase();
   const emitter = new EventEmitter2();
   const events = new DomainEventsPublisher(emitter);
-  const categories = new CategoriesService(new InMemoryCategoriesRepository(db));
+  const categories = new CategoriesService(
+    new InMemoryCategoriesRepository(db),
+    new DomainEventsPublisher(new EventEmitter2()),
+  );
   const companies = new CompaniesService(new InMemoryCompaniesRepository(db), events, categories);
   const applicationsRepo = new InMemoryApplicationsRepository(db);
   const profiles = new InMemoryStudentProfilesRepository(db);

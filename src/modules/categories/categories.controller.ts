@@ -16,9 +16,11 @@ import {
   ApiPaginatedResponse,
   Public,
   Roles,
+  CurrentUser,
 } from '@common/decorators';
 import { PaginatedResult } from '@common/dto';
 import { Role } from '@shared/constants';
+import type { AuthUser } from '@shared/interfaces';
 import { CategoriesService } from './categories.service';
 import {
   CategoryResponseDto,
@@ -55,17 +57,22 @@ export class CategoriesController {
   @Roles(Role.ADMIN)
   @Post()
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Admin: create a category' })
+  @ApiOperation({ summary: 'Admin: create a category (audited)' })
   @ApiEnvelopeResponse(CategoryResponseDto, { status: HttpStatus.CREATED })
   @ApiErrorResponses('VALIDATION_FAILED', 'CONFLICT', 'UNAUTHENTICATED', 'ROLE_NOT_ALLOWED')
-  async create(@Body() dto: CreateCategoryDto): Promise<CategoryResponseDto> {
-    return CategoryResponseDto.from(await this.categories.create(dto.type, dto.name));
+  async create(
+    @CurrentUser() admin: AuthUser,
+    @Body() dto: CreateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    return CategoryResponseDto.from(await this.categories.create(dto.type, dto.name, admin.id));
   }
 
   @Roles(Role.ADMIN)
   @Patch(':id')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Admin: rename or (de)activate a category (there is no delete)' })
+  @ApiOperation({
+    summary: 'Admin: rename or (de)activate a category (there is no delete; audited)',
+  })
   @ApiEnvelopeResponse(CategoryResponseDto)
   @ApiErrorResponses(
     'VALIDATION_FAILED',
@@ -75,9 +82,10 @@ export class CategoriesController {
     'ROLE_NOT_ALLOWED',
   )
   async update(
+    @CurrentUser() admin: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCategoryDto,
   ): Promise<CategoryResponseDto> {
-    return CategoryResponseDto.from(await this.categories.update(id, dto));
+    return CategoryResponseDto.from(await this.categories.update(id, dto, admin.id));
   }
 }

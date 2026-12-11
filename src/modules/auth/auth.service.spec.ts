@@ -47,7 +47,10 @@ function setup() {
   const config = { get: () => jwtConfig } as unknown as ConfigService<AppConfig, true>;
 
   const users = new UsersService(new InMemoryUsersRepository(db));
-  const categories = new CategoriesService(new InMemoryCategoriesRepository(db));
+  const categories = new CategoriesService(
+    new InMemoryCategoriesRepository(db),
+    new DomainEventsPublisher(new EventEmitter2()),
+  );
   const companies = new CompaniesService(new InMemoryCompaniesRepository(db), events, categories);
   const profilesRepo = new InMemoryStudentProfilesRepository(db);
   const students = new StudentsService(
