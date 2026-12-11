@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsUrl, IsUUID, MaxLength } from 'class-validator';
 import { EmailField, NameField, NewPasswordField } from './credentials.fields';
 
 /** Registers a company representative account plus its company (verification: PENDING). */
@@ -8,11 +8,13 @@ export class RegisterCompanyDto {
   @NewPasswordField() password: string;
   @NameField('Brightpath Software', 150) companyName: string;
 
-  @ApiPropertyOptional({ example: 'Information Technology', maxLength: 100 })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'An INDUSTRY category id (GET /categories?type=INDUSTRY)',
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  industry?: string;
+  @IsUUID()
+  industryId?: string;
 
   @ApiPropertyOptional({ example: 'https://brightpath.test', maxLength: 255 })
   @IsOptional()

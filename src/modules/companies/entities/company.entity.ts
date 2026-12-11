@@ -1,11 +1,14 @@
 import { CompanyVerificationStatus } from '@shared/constants';
 import { BaseEntity } from '@shared/interfaces';
 
+/**
+ * A company. Who may act for it is NOT stored here: see CompanyMember (ADR 0004),
+ * which allows several representatives per company.
+ */
 export interface Company extends BaseEntity {
-  /** The COMPANY-role user who manages this company (BR-05 ownership). */
-  ownerUserId: string;
   name: string;
-  industry: string | null;
+  /** INDUSTRY category. */
+  industryId: string | null;
   description: string | null;
   website: string | null;
   location: string | null;

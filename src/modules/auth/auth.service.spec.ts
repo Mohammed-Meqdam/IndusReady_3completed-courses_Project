@@ -6,13 +6,23 @@ import { InMemoryDatabase, Tables } from '@infrastructure/database/in-memory/in-
 import { DomainEventsPublisher } from '@infrastructure/events/domain-events.publisher';
 import { PasswordHasher } from '@infrastructure/security/password-hasher';
 import { CompaniesService } from '@modules/companies/companies.service';
+import { CompanyMember } from '@modules/companies/entities/company-member.entity';
 import { Company } from '@modules/companies/entities/company.entity';
 import { InMemoryCompaniesRepository } from '@modules/companies/repositories/in-memory-companies.repository';
+import { CategoriesService } from '@modules/categories/categories.service';
+import { InMemoryCategoriesRepository } from '@modules/categories/repositories/in-memory-categories.repository';
+import { InMemoryAchievementsRepository } from '@modules/students/repositories/in-memory-achievements.repository';
 import { InMemoryStudentProfilesRepository } from '@modules/students/repositories/in-memory-student-profiles.repository';
+import { StudentAccessService } from '@modules/students/student-access.service';
 import { StudentsService } from '@modules/students/students.service';
 import { InMemoryUsersRepository } from '@modules/users/repositories/in-memory-users.repository';
 import { UsersService } from '@modules/users/users.service';
-import { AccountStatus, CompanyVerificationStatus, Role } from '@shared/constants';
+import {
+  AccountStatus,
+  CompanyMemberRole,
+  CompanyVerificationStatus,
+  Role,
+} from '@shared/constants';
 import { DomainEvent } from '@shared/events';
 import { AuthService } from './auth.service';
 import { InMemoryRefreshSessionsRepository } from './repositories/in-memory-refresh-sessions.repository';
@@ -37,19 +47,21 @@ function setup() {
   const config = { get: () => jwtConfig } as unknown as ConfigService<AppConfig, true>;
 
   const users = new UsersService(new InMemoryUsersRepository(db));
+  const categories = new CategoriesService(new InMemoryCategoriesRepository(db));
+  const companies = new CompaniesService(new InMemoryCompaniesRepository(db), events, categories);
+  const profilesRepo = new InMemoryStudentProfilesRepository(db);
+  const students = new StudentsService(
+    profilesRepo,
+    new InMemoryAchievementsRepository(db),
+    categories,
+    new StudentAccessService(profilesRepo, companies),
+  );
   const tokens = new AuthTokensService(
     new JwtService(),
     config,
     new InMemoryRefreshSessionsRepository(db),
   );
-  const auth = new AuthService(
-    users,
-    new StudentsService(new InMemoryStudentProfilesRepository(db)),
-    new CompaniesService(new InMemoryCompaniesRepository(db), events),
-    tokens,
-    events,
-    fakeHasher,
-  );
+  const auth = new AuthService(users, students, companies, tokens, events, fakeHasher);
   return { db, emitter, users, tokens, auth };
 }
 
@@ -88,9 +100,11 @@ describe('AuthService', () => {
         companyName: 'Co',
       });
 
-      const company = ctx.db
-        .table<Company>(Tables.COMPANIES)
-        .findOne((c) => c.ownerUserId === result.user.id);
+      const member = ctx.db
+        .table<CompanyMember>(Tables.COMPANY_MEMBERS)
+        .findOne((m) => m.userId === result.user.id);
+      const company = ctx.db.table<Company>(Tables.COMPANIES).findById(member!.companyId);
+      expect(member?.role).toBe(CompanyMemberRole.OWNER);
       expect(result.user.role).toBe(Role.COMPANY);
       expect(company?.verificationStatus).toBe(CompanyVerificationStatus.PENDING);
       expect(emitted).toEqual(

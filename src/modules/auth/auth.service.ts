@@ -57,7 +57,7 @@ export class AuthService implements OnModuleInit {
       this.companies.registerCompany({
         ownerUserId: u.id,
         name: dto.companyName,
-        industry: dto.industry,
+        industryId: dto.industryId,
         website: dto.website,
         location: dto.location,
       }),

@@ -10,12 +10,12 @@ describe('DomainEventsPublisher', () => {
 
     await new DomainEventsPublisher(emitter).publish(
       DomainEvent.COMPANY_VERIFIED,
-      { companyId: 'c1', ownerUserId: 'u1' },
+      { companyId: 'c1' },
       { actorId: 'admin-1' },
     );
 
     expect(received).toEqual([
-      { companyId: 'c1', ownerUserId: 'u1', actorId: 'admin-1', occurredAt: expect.any(String) },
+      { companyId: 'c1', actorId: 'admin-1', occurredAt: expect.any(String) },
     ]);
   });
 
