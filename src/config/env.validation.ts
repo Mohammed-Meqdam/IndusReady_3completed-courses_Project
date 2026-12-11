@@ -7,6 +7,9 @@ import Joi from 'joi';
  */
 const isProduction = Joi.ref('NODE_ENV');
 
+// Durations like 30s, 15m, 12h, 7d (parsed by common/utils/duration.ts).
+const duration = Joi.string().pattern(/^\d+[smhd]$/, 'duration like 15m or 7d');
+
 // In production, secrets must be long and must not be the template placeholders.
 const jwtSecret = Joi.string()
   .required()
@@ -25,9 +28,12 @@ export const envValidationSchema = Joi.object({
 
   // Auth
   JWT_ACCESS_SECRET: jwtSecret,
-  JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
+  JWT_ACCESS_EXPIRES_IN: duration.default('15m'),
   JWT_REFRESH_SECRET: jwtSecret.invalid(Joi.ref('JWT_ACCESS_SECRET')),
-  JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
+  JWT_REFRESH_EXPIRES_IN: duration.default('7d'),
+  // strict: cookie only sent same-site (frontend and API on the same site).
+  // none: cross-site deployments (forces the Secure flag).
+  AUTH_COOKIE_SAMESITE: Joi.string().valid('strict', 'lax', 'none').default('strict'),
 
   // Data
   DATA_SOURCE: Joi.string().valid('memory', 'prisma').default('memory'),
@@ -47,6 +53,8 @@ export const envValidationSchema = Joi.object({
   // Rate limiting
   THROTTLE_TTL: Joi.number().integer().positive().default(60),
   THROTTLE_LIMIT: Joi.number().integer().positive().default(100),
+  THROTTLE_AUTH_TTL: Joi.number().integer().positive().default(60),
+  THROTTLE_AUTH_LIMIT: Joi.number().integer().positive().default(10),
 
   // Logging
   LOG_LEVEL: Joi.string()
